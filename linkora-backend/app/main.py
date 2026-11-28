@@ -172,6 +172,32 @@ def public_job(job: dict) -> dict:
     }
 
 
+def friendly_extractor_error(error: Exception) -> str:
+    """Turn common upstream extractor failures into actionable, non-misleading messages."""
+    message = str(error)
+    lowered = message.lower()
+    if "sign in to confirm" in lowered or "not a bot" in lowered:
+        return (
+            "YouTube is refusing this server's automated request. "
+            "This is an upstream YouTube restriction, not a problem with the video link. "
+            "LINKORA does not use account cookies or bypass sign-in checks. "
+            "Try again later or use a source that permits server-side downloading."
+        )
+    if "failed to extract any player response" in lowered:
+        return (
+            "YouTube changed or blocked the player response for this request. "
+            "The current server could not inspect this video. Try again later."
+        )
+    if "unsupported url" in lowered:
+        return "This link is not supported by the current downloader."
+    if "http error 403" in lowered or "403 forbidden" in lowered:
+        return "The source denied the download request (HTTP 403). This source may block server downloads."
+    if "http error 429" in lowered or "too many requests" in lowered:
+        return "The source is rate-limiting requests. Wait before trying again."
+    if "private video" in lowered or "sign in" in lowered and "private" in lowered:
+        return "This video is private or requires sign-in. LINKORA cannot access it."
+    return message[:500] or "The source could not be processed. Please try another public link."
+
 def base_ydl_options() -> dict:
     return {
         "noplaylist": True, "no_warnings": True, "quiet": True, "ignoreerrors": False,
@@ -278,7 +304,7 @@ def run_download(job_id: str, url: str, request: DownloadRequest) -> None:
         with jobs_lock:
             if job_id in jobs:
                 cancelled = cancel_events.get(job_id, threading.Event()).is_set() or "cancelled by user" in str(exc).lower()
-                jobs[job_id].update(status="cancelled" if cancelled else "error", error=("Download cancelled" if cancelled else str(exc)[:500]), finished_at=time.time())
+                jobs[job_id].update(status="cancelled" if cancelled else "error", error=("Download cancelled" if cancelled else friendly_extractor_error(exc)), finished_at=time.time())
                 persist_job(jobs[job_id])
 
 
@@ -342,7 +368,7 @@ async def inspect_media(request: DownloadRequest) -> dict:
     try:
         return await asyncio.to_thread(inspect)
     except Exception as exc:
-        raise HTTPException(status_code=422, detail=str(exc)[:300]) from exc
+        raise HTTPException(status_code=422, detail=friendly_extractor_error(exc)) from exc
 
 
 @app.post("/api/downloads", status_code=202, dependencies=[Depends(require_api_key)])
