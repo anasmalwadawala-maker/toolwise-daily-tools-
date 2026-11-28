@@ -8,6 +8,7 @@ import os
 import sqlite3
 import shutil
 import socket
+import subprocess
 import threading
 import time
 import uuid
@@ -251,7 +252,7 @@ def run_download(job_id: str, url: str, request: DownloadRequest) -> None:
     else:
         height = request.quality
         if height == "best":
-            options["format"] = "bestvideo*+bestaudio/best"
+            options["format"] = "bestvideo+bestaudio/best"
         else:
             options["format"] = f"bestvideo[height<={height}]+bestaudio/best[height<={height}]/best"
     if request.subtitles:
@@ -281,6 +282,20 @@ def run_download(job_id: str, url: str, request: DownloadRequest) -> None:
                           and not p.suffix.lower() in {".vtt", ".srt", ".ass", ".lrc", ".jpg", ".jpeg", ".png", ".webp"}]
             if not candidates:
                 raise RuntimeError("The source did not produce a downloadable file")
+            if request.format != "mp3":
+                # Do not report success for a video-only file. Verify the final
+                # container has an audio stream after yt-dlp/FFmpeg processing.
+                for candidate in candidates:
+                    probe = subprocess.run(
+                        ["ffprobe", "-v", "error", "-select_streams", "a",
+                         "-show_entries", "stream=codec_type", "-of", "csv=p=0", str(candidate)],
+                        capture_output=True, text=True, timeout=20, check=False,
+                    )
+                    if probe.returncode != 0 or not probe.stdout.strip():
+                        raise RuntimeError(
+                            "The source produced video without an audio track. "
+                            "LINKORA did not mark this file as a successful download."
+                        )
             total_bytes = sum(p.stat().st_size for p in candidates)
             if total_bytes > MAX_FILE_BYTES:
                 raise RuntimeError("The combined download exceeds the configured size limit")
