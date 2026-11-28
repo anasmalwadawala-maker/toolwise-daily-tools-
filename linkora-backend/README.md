@@ -9,8 +9,8 @@ A separate, independently written FastAPI service for LINKORA. It uses the yt-dl
 - API-key-protected download queue at POST /api/downloads.
 - Queue status at GET /api/downloads and GET /api/downloads/{id}.
 - File retrieval at GET /api/downloads/{id}/file.
-- Video/audio selection (best or MP3), progress updates, a 500 MiB default file cap and a small queue.
-- YouTube URLs are intentionally rejected; use YouTube Studio or Google Takeout for your own uploads.
+- Video/audio selection (best or MP3), progress updates, a 500 MiB default file cap and a small queue. Video completion is validated with FFprobe and requires both video and audio streams; MP3 completion requires an audio stream.
+- YouTube URLs are handled by yt-dlp where the source returns usable public formats and downloading is permitted; YouTube may block server requests, and LINKORA does not bypass those restrictions.
 - No cookie import, browser-session access, login automation, DRM removal, paywall bypass or private-content access.
 
 This is a backend foundation, not a promise that every platform or URL will work. Extractors change and individual services can block or prohibit downloading. Only use it for content you own, are authorized to download, or that the source expressly makes available for download. A creator's permission does not automatically override a platform's terms.
@@ -59,7 +59,7 @@ The Pages Function at linkora/functions/api/engine/[[path]].js injects the secre
 - Add per-user quotas, rate limiting, job cancellation, automatic file cleanup, persistent job storage, and a secure Cloudflare Pages Function proxy before public launch.
 - Restrict supported domains or enforce a network egress allowlist in the production environment.
 - The API deliberately does not accept cookies or authenticated browser sessions.
-- The API is currently single-process with in-memory jobs and one download at a time.
+- The API is currently single-process with in-memory jobs and one active download at a time.
 
 ## Licensing
 
