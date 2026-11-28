@@ -22,7 +22,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
-APP_VERSION = "0.1.0"
+APP_VERSION = "0.1.1"
 DOWNLOAD_DIR = Path(os.getenv("DOWNLOAD_DIR", "/tmp/linkora-downloads"))
 HISTORY_DB_PATH = Path(os.getenv("LINKORA_HISTORY_DB", str(DOWNLOAD_DIR / "linkora-history.sqlite3")))
 MAX_FILE_BYTES = int(os.getenv("MAX_FILE_BYTES", str(500 * 1024 * 1024)))
@@ -250,16 +250,16 @@ def run_download(job_id: str, url: str, request: DownloadRequest) -> None:
         options["format"] = "bestaudio/best"
         options["postprocessors"] = [{"key": "FFmpegExtractAudio", "preferredcodec": "mp3", "preferredquality": "192"}]
     else:
-        # Use yt-dlp's documented combined-stream selector: prefer the best
-        # video-capable format plus best audio, then a muxed format. This also
-        # handles extractors (including Instagram) that report codec as
-        # "unknown" instead of a concrete codec name.
+        # Prefer a separate video-only + audio-only pair, then fall back to
+        # a single combined format. Unlike bv*, bv excludes formats already
+        # carrying audio, avoiding an ambiguous video+audio merge selection.
+        # The final file is independently checked with ffprobe below.
         options["merge_output_format"] = "mp4"
         height = request.quality
         if height == "best":
-            options["format"] = "bv*+ba/b"
+            options["format"] = "bv+ba/b"
         else:
-            options["format"] = f"bv*[height<={height}]+ba/b[height<={height}]"
+            options["format"] = f"bv[height<={height}]+ba/b[height<={height}]"
     if request.subtitles:
         options["writesubtitles"] = True
         options["subtitleslangs"] = request.subtitle_languages
@@ -287,20 +287,26 @@ def run_download(job_id: str, url: str, request: DownloadRequest) -> None:
                           and not p.suffix.lower() in {".vtt", ".srt", ".ass", ".lrc", ".jpg", ".jpeg", ".png", ".webp"}]
             if not candidates:
                 raise RuntimeError("The source did not produce a downloadable file")
-            if request.format != "mp3":
-                # Do not report success for a video-only file. Verify the final
-                # container has an audio stream after yt-dlp/FFmpeg processing.
-                for candidate in candidates:
-                    probe = subprocess.run(
-                        ["ffprobe", "-v", "error", "-select_streams", "a",
-                         "-show_entries", "stream=codec_type", "-of", "csv=p=0", str(candidate)],
-                        capture_output=True, text=True, timeout=20, check=False,
+            # Verify actual output streams, not just yt-dlp progress.
+            # This catches silent videos and malformed containers.
+            for candidate in candidates:
+                probe = subprocess.run(
+                    ["ffprobe", "-v", "error", "-show_entries", "stream=codec_type",
+                     "-of", "csv=p=0", str(candidate)],
+                    capture_output=True, text=True, timeout=20, check=False,
+                )
+                if probe.returncode != 0:
+                    raise RuntimeError("The downloaded file could not be validated by FFprobe.")
+                stream_types = {line.strip() for line in probe.stdout.splitlines() if line.strip()}
+                if request.format == "mp3":
+                    if "audio" not in stream_types:
+                        raise RuntimeError("The source did not produce a valid audio track.")
+                elif not {"video", "audio"}.issubset(stream_types):
+                    missing = "audio" if "audio" not in stream_types else "video"
+                    raise RuntimeError(
+                        f"The source produced a file without a {missing} track. "
+                        "LINKORA did not mark this file as a successful download."
                     )
-                    if probe.returncode != 0 or not probe.stdout.strip():
-                        raise RuntimeError(
-                            "The source produced video without an audio track. "
-                            "LINKORA did not mark this file as a successful download."
-                        )
             total_bytes = sum(p.stat().st_size for p in candidates)
             if total_bytes > MAX_FILE_BYTES:
                 raise RuntimeError("The combined download exceeds the configured size limit")
@@ -375,7 +381,9 @@ async def inspect_media(request: DownloadRequest) -> dict:
                             "resolution": item.get("resolution") or item.get("format_note"),
                             "filesize": item.get("filesize") or item.get("filesize_approx"),
                             "has_audio": item.get("acodec") not in (None, "none"),
-                            "has_video": item.get("vcodec") not in (None, "none")})
+                            "has_video": item.get("vcodec") not in (None, "none"),
+                            "audio_codec": item.get("acodec"), "video_codec": item.get("vcodec"),
+                            "format_note": item.get("format_note")})
         return {"title": info.get("title"), "duration": info.get("duration"),
                 "thumbnail": info.get("thumbnail"), "extractor": info.get("extractor_key") or info.get("extractor"),
                 "formats": formats, "subtitles": sorted((info.get("subtitles") or {}).keys()),
