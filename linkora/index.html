@@ -282,8 +282,8 @@ footer a{color:#00a83d}
    meta.textContent=bits.join(' · ')||'Public media source';heading.appendChild(meta);head.appendChild(heading);card.appendChild(head);
    const formats=Array.isArray(info.formats)?info.formats:[];
    const resolutions=[...new Set(formats.filter(f=>f.has_video).map(f=>{
-     const value=String(f.resolution||'');const match=value.match(/(?:x|^)(\\d{3,4})p?$/i)||value.match(/(\\d{3,4})p/i);return match?Number(match[1]):0;
-   }).filter(h=>h>=144&&h<=4320))].sort((a,b)=>b-a);
+     const value=String(f.resolution||'');const match=value.match(/(?:x|^)(\d{3,4})p?$/i)||value.match(/(\d{3,4})p/i);return match?Number(match[1]):0;
+   }).filter(h=>[1080,720,480,360].includes(h)))].sort((a,b)=>b-a);
    const quality=document.getElementById('video-quality');
    if(resolutions.length){
      const current=quality.value;quality.replaceChildren();
