@@ -322,9 +322,14 @@ footer a{color:#00a83d}
      show('Media information loaded: '+(info.title||'Untitled media')+duration+'. '+formatCount+' format options returned.'+collection+' Choose a format and save the file.','good');
      renderEngineResults(url,info);
    }catch(e){
-     show((e.message||'The media engine could not process this link.')+' This may be a temporary platform, network, or server restriction. Retry later; LINKORA cannot bypass logins, DRM, paywalls or access controls.','warn');
+     const raw=e.message||'The media engine could not process this link.';
+     let friendly=raw;
+     if(/Failed to extract any player response/i.test(raw))friendly='YouTube did not return a usable media response to LINKORA’s server. Your link may still open normally; the current server connection is being refused or the extractor response is unavailable.';
+     else if(/sign in to confirm.*not a bot/i.test(raw))friendly='YouTube is blocking automated requests from this server at the moment.';
+     show(friendly+' Try again later or use a direct download link supplied by the publisher. LINKORA cannot bypass logins, DRM, paywalls or access controls.','warn');
+     addEngineButton('Retry check',()=>checkEngine(url));
      addAction('Open original page',url);
-   }finally{check.disabled=false;check.textContent='Check link'}
+   }finally{check.disabled=false;check.textContent='Download'}
  }
  async function loadHistory(){
    const area=document.getElementById('history-area');
@@ -406,7 +411,7 @@ footer a{color:#00a83d}
      const msg=(err&&err.name==='TypeError')?"LINKORA's download service could not access this source.":(err.message||'The link could not be checked.');
      show(msg+' LINKORA cannot bypass this restriction. If you trust the source and have permission, open it directly and use the publisher’s download option.','warn');
      addAction('Open original link',u.href);
-   }finally{check.disabled=false;check.textContent='Check link'}
+   }finally{check.disabled=false;check.textContent='Download'}
  }
  document.getElementById('history-btn').addEventListener('click',loadHistory);
  check.addEventListener('click',checkLink);
