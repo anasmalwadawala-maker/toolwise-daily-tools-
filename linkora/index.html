@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#101827">
 <meta name="description" content="LINKORA by Toolwise Daily helps you download direct media files you own or are authorized to save. Free, simple and mobile-friendly.">
-<title>LINKORA — Free Media Downloader | Toolwise Daily</title>
+<title>LINKORA — Public Media Downloader | Toolwise Daily</title>
 <style>
 :root{--bg:#f5f7fb;--panel:#fff;--ink:#172033;--muted:#667085;--line:#e4e8f0;--brand:#5b5ce2;--brand2:#8889ff;--dark:#101827;--success:#087443;--warn:#925b08}
 *{box-sizing:border-box}
@@ -92,12 +92,12 @@ footer a{color:#00a83d}
 <body>
 <header><div class="wrap">
   <div class="top"><a class="logo" href="https://toolwisedaily.wordpress.com/">Toolwise <span>Daily</span></a><a class="site-link" href="https://toolwisedaily.wordpress.com/">Back to Toolwise Daily ↗</a></div>
-  <div class="hero"><div class="eyebrow">FREE ONLINE VIDEO DOWNLOADER</div><h1>YouTube Video Downloader</h1><p>Download videos in the formats and quality genuinely available from the source. Paste a link below to get started.</p></div>
+  <div class="hero"><div class="eyebrow">FREE ONLINE VIDEO DOWNLOADER</div><h1>Public Media Downloader</h1><p>Check a public media link, inspect available formats, and save files you are authorized to download.</p></div>
 </div></header>
 <main class="wrap">
   <section class="panel downloader" aria-labelledby="download-label">
-    <label id="download-label" for="media-url">Paste YouTube video link</label>
-    <div class="inputrow"><input id="media-url" type="url" inputmode="url" autocomplete="url" placeholder="https://www.youtube.com/watch?v=..." aria-describedby="url-hint"><button id="check-btn" type="button">Download</button></div>
+    <label id="download-label" for="media-url">Paste a media or file link</label>
+    <div class="inputrow"><input id="media-url" type="url" inputmode="url" autocomplete="url" placeholder="Paste a public video, audio, image or file URL…" aria-describedby="url-hint"><button id="check-btn" type="button">Download</button></div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-top:14px">
       <label for="video-quality">Video quality
         <select id="video-quality" style="display:block;width:100%;padding:11px;border:1px solid #d8deea;border-radius:10px;background:#fff;font:inherit">
@@ -137,6 +137,21 @@ footer a{color:#00a83d}
     </div>
   </section>
 
+  <section class="section">
+    <h2>Recognized media source families</h2>
+    <p style="font-size:13px;color:var(--muted);margin:-5px 0 12px">Paste a public link from one of these services to let LINKORA attempt source inspection. Recognition is not a guarantee that a particular link can be downloaded; each source may impose restrictions or change its technical interface.</p>
+    <div class="grid">
+      <article class="tile"><span class="pill">VIDEO</span><h3>YouTube · Vimeo · Dailymotion · Twitch</h3><p>Public videos, clips and eligible playlists where the source and extractor permit access.</p></article>
+      <article class="tile"><span class="pill">SOCIAL</span><h3>TikTok · Instagram · Facebook · X</h3><p>Public posts and media links only when available without protected access.</p></article>
+      <article class="tile"><span class="pill">COMMUNITY</span><h3>Reddit · Pinterest · Threads · Snapchat</h3><p>Publicly accessible posts; login-only or restricted content is not supported.</p></article>
+      <article class="tile"><span class="pill">VIDEO PLATFORMS</span><h3>Bilibili · VK · Likee · Rumble · Odysee</h3><p>Public media pages may be inspected when the installed extractor supports them.</p></article>
+      <article class="tile"><span class="pill">AUDIO</span><h3>SoundCloud · Bandcamp · Mixcloud · Audiomack</h3><p>Public audio pages and permitted downloads; previews or protected tracks may not be available.</p></article>
+      <article class="tile"><span class="pill">PUBLIC FILES</span><h3>Google Drive · Dropbox · OneDrive · Box</h3><p>Publicly shared files only; private shares and access-controlled links are not bypassed.</p></article>
+      <article class="tile"><span class="pill">OTHER MEDIA</span><h3>Internet Archive · Flickr · Imgur · Loom</h3><p>Public media links where direct access and source rules allow retrieval.</p></article>
+      <article class="tile"><span class="pill">DIRECT FILES</span><h3>MP4 · MP3 · JPG · PNG · PDF · ZIP</h3><p>Direct public file URLs are checked separately from media-page extraction.</p></article>
+    </div>
+  </section>
+
   <section class="section note"><strong>Supported media sources:</strong> LINKORA uses yt-dlp to inspect and process supported public media-page links, including YouTube when available. Extractor support can change, and some videos may be unavailable because of region, age, account, copyright, or platform restrictions. LINKORA does not bypass sign-in, DRM, private-content controls or access restrictions. Only save content you own or are authorized to download, where the platform permits it.</section>
 
   <section class="section panel" style="padding:20px">
@@ -146,7 +161,7 @@ footer a{color:#00a83d}
 
   <section class="section panel" style="padding:20px">
     <h2>Frequently asked questions</h2>
-    <div class="faq"><h3>Does LINKORA support YouTube?</h3><p>LINKORA uses yt-dlp to try supported public YouTube links. Availability depends on extractor support and the source's restrictions. It does not bypass sign-in, DRM, private-content controls or access restrictions.</p></div>
+    <div class="faq"><h3>Which platforms can LINKORA inspect?</h3><p>LINKORA attempts supported public media pages using yt-dlp. Platform recognition does not guarantee every link works. Availability depends on the source, URL and extractor version.</p></div>
     <div class="faq"><h3>Can every YouTube video be downloaded?</h3><p>No. Some videos may be unavailable because of age, region, account, copyright or platform restrictions. Only download content you own or are authorized to save, where permitted.</p></div>
     <div class="faq"><h3>Why does another social-media link not download?</h3><p>Social platforms often require authentication, signed URLs or their own download tools. LINKORA intentionally does not extract protected content or work around platform restrictions.</p></div>
     <div class="faq"><h3>Why can't LINKORA check some direct links?</h3><p>A source may deny server-side retrieval, require sign-in, rate-limit requests or block automated access. If you have permission, use the publisher’s own download option.</p></div>
@@ -164,7 +179,7 @@ footer a{color:#00a83d}
  const actions=document.getElementById('action-area');
  const MAX_BYTES=100*1024*1024;
  const fileExts=['mp4','webm','mov','m4v','mp3','wav','m4a','ogg','flac','jpg','jpeg','png','webp','gif','avif','pdf','txt','csv','docx','xlsx','pptx','zip'];
- const socialHosts=['instagram.com','tiktok.com','facebook.com','fb.watch','x.com','twitter.com','youtube.com','youtu.be','vimeo.com','twitch.tv','soundcloud.com','pinterest.com','reddit.com'];
+ const socialHosts=['youtube.com','youtu.be','youtube-nocookie.com','tiktok.com','instagram.com','facebook.com','fb.watch','x.com','twitter.com','vimeo.com','twitch.tv','soundcloud.com','pinterest.com','reddit.com','dailymotion.com','dai.ly','bilibili.com','b23.tv','vk.com','vkvideo.ru','rutube.ru','likee.video','threads.net','snapchat.com','bandcamp.com','mixcloud.com','audiomack.com','jamendo.com','archive.org','rumble.com','odysee.com','kick.com','streamable.com','imgur.com','flickr.com','loom.com','wistia.com','9gag.com','tumblr.com','weibo.com','xiaohongshu.com','douyin.com','kuaishou.com','drive.google.com','dropbox.com','1drv.ms','onedrive.live.com','box.com','mediafire.com','sendvid.com','giphy.com','ted.com','bbc.co.uk','bbc.com','espn.com','substack.com','patreon.com','hearthis.at','radiojavan.com'];
  function show(message,kind=''){status.textContent=message;status.className='status show '+kind;actions.replaceChildren();actions.hidden=true}
  function addAction(label,href){const a=document.createElement('a');a.className='button secondary';a.textContent=label;a.href=href;a.rel='noopener noreferrer';a.target='_blank';actions.appendChild(a);actions.hidden=false}
  function hostMatches(host,domain){return host===domain||host.endsWith('.'+domain)}
