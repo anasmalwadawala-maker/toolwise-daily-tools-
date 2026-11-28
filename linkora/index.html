@@ -75,6 +75,18 @@ button.secondary,.button.secondary{background:#edf1f4;color:#344054}
 footer a{color:#00a83d}
 @media(max-width:600px){.hero{padding:22px 0 12px}.downloader{padding:17px}.inputrow{flex-direction:column}.inputrow button{width:100%}}
 
+
+.engine-result{width:100%;background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:14px;margin-top:12px;color:#12141d}
+.engine-result-head{display:flex;gap:12px;align-items:center}
+.engine-result img{width:112px;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:#eef1f4}
+.engine-result-title{font-weight:800;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+.engine-result-meta{font-size:12px;color:#626b78;margin-top:5px}
+.engine-format-list{display:grid;gap:6px;margin-top:12px}
+.engine-format-row{display:flex;justify-content:space-between;gap:12px;padding:8px 10px;background:#f6f8fa;border-radius:7px;font-size:12px}
+.engine-result-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.engine-result-actions button{flex:1;min-width:130px}
+@media(max-width:420px){.engine-result-head{align-items:flex-start}.engine-result img{width:92px}}
+
 </style>
 </head>
 <body>
@@ -256,6 +268,48 @@ footer a{color:#00a83d}
      playlist_limit:Math.min(25,Math.max(1,Number(document.getElementById('playlist-limit').value)||10)),
      playlist_items:playlistItems};
  }
+ function renderEngineResults(url,info){
+   actions.replaceChildren();actions.hidden=false;
+   const card=document.createElement('div');card.className='engine-result';
+   const head=document.createElement('div');head.className='engine-result-head';
+   if(info.thumbnail){
+     const image=document.createElement('img');image.src=info.thumbnail;image.alt='Media thumbnail';image.loading='lazy';image.referrerPolicy='no-referrer';head.appendChild(image);
+   }
+   const heading=document.createElement('div');
+   const title=document.createElement('div');title.className='engine-result-title';title.textContent=info.title||'Media ready to download';heading.appendChild(title);
+   const meta=document.createElement('div');meta.className='engine-result-meta';
+   const bits=[];if(info.extractor)bits.push(info.extractor);if(Number.isFinite(Number(info.duration))&&Number(info.duration)>0)bits.push(Math.round(Number(info.duration)/60)+' min');if(info.is_playlist)bits.push((info.playlist_count||'Playlist')+' items');
+   meta.textContent=bits.join(' · ')||'Public media source';heading.appendChild(meta);head.appendChild(heading);card.appendChild(head);
+   const formats=Array.isArray(info.formats)?info.formats:[];
+   const resolutions=[...new Set(formats.filter(f=>f.has_video).map(f=>{
+     const value=String(f.resolution||'');const match=value.match(/(?:x|^)(\\d{3,4})p?$/i)||value.match(/(\\d{3,4})p/i);return match?Number(match[1]):0;
+   }).filter(h=>h>=144&&h<=4320))].sort((a,b)=>b-a);
+   const quality=document.getElementById('video-quality');
+   if(resolutions.length){
+     const current=quality.value;quality.replaceChildren();
+     const best=document.createElement('option');best.value='best';best.textContent='Best available';quality.appendChild(best);
+     resolutions.forEach(height=>{const option=document.createElement('option');option.value=String(height);option.textContent='Up to '+height+'p';quality.appendChild(option)});
+     quality.value=[...quality.options].some(o=>o.value===current)?current:'best';
+   }
+   if(formats.length){
+     const list=document.createElement('div');list.className='engine-format-list';
+     formats.slice(0,8).forEach(f=>{
+       const row=document.createElement('div');row.className='engine-format-row';
+       const left=document.createElement('span');left.textContent=(f.ext||'Media').toUpperCase()+' · '+(f.resolution|| (f.has_audio?'Audio':'Video'));
+       const right=document.createElement('span');const size=Number(f.filesize||0);right.textContent=(f.has_video?'Video':'Audio')+(size>0?' · '+(size/1048576).toFixed(1)+' MB':'');
+       row.append(left,right);list.appendChild(row);
+     });
+     card.appendChild(list);
+   }else{
+     const note=document.createElement('div');note.className='engine-result-meta';note.textContent='The source was detected, but it did not return a detailed format list. LINKORA will request the best available format.';card.appendChild(note);
+   }
+   const actionsRow=document.createElement('div');actionsRow.className='engine-result-actions';
+   const video=document.createElement('button');video.type='button';video.textContent='Download video';video.addEventListener('click',()=>downloadViaEngine(url,'best'));
+   const audio=document.createElement('button');audio.type='button';audio.className='secondary';audio.textContent='Download MP3';audio.addEventListener('click',()=>downloadViaEngine(url,'mp3'));
+   actionsRow.append(video,audio);card.appendChild(actionsRow);
+   actions.appendChild(card);
+   const original=document.createElement('a');original.className='button secondary';original.textContent='Open original page';original.href=url;original.target='_blank';original.rel='noopener noreferrer';actions.appendChild(original);
+ }
  async function checkEngine(url){
    if(!window.confirm('Continue only if you own this content or are authorized to download it AND the source platform permits downloading. LINKORA does not bypass logins, DRM, paywalls or access controls. Continue?'))return;
    check.disabled=true;check.textContent='Checking…';
@@ -265,14 +319,12 @@ footer a{color:#00a83d}
      const duration=info.duration?(' · '+Math.round(info.duration)+' seconds'):'';
      const formatCount=Array.isArray(info.formats)?info.formats.length:0;
      const collection=info.is_playlist?' Playlist detected ('+(info.playlist_count||'unknown')+' items; first 25 shown in inspection). Enable “Download playlist” to queue a maximum of 25 items.':'';
-     show('Supported media found: '+(info.title||'Untitled media')+duration+'. '+formatCount+' format options detected.'+collection+' Choose a download type below.','good');
-     addEngineButton('Download video',()=>downloadViaEngine(url,'best'));
-     addEngineButton('Download MP3',()=>downloadViaEngine(url,'mp3'));
-     addAction('Open original page',url);
+     show('Media information loaded: '+(info.title||'Untitled media')+duration+'. '+formatCount+' format options returned.'+collection+' Choose a format and save the file.','good');
+     renderEngineResults(url,info);
    }catch(e){
-     show((e.message||'The media engine could not process this link.')+' Not every site or video is supported.','warn');
+     show((e.message||'The media engine could not process this link.')+' This may be a temporary platform, network, or server restriction. Retry later; LINKORA cannot bypass logins, DRM, paywalls or access controls.','warn');
      addAction('Open original page',url);
-   }finally{check.disabled=false;check.textContent='Download'}
+   }finally{check.disabled=false;check.textContent='Check link'}
  }
  async function loadHistory(){
    const area=document.getElementById('history-area');
