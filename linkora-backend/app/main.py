@@ -202,7 +202,7 @@ def friendly_extractor_error(error: Exception) -> str:
 def base_ydl_options() -> dict:
     return {
         "noplaylist": True, "no_warnings": True, "quiet": True, "ignoreerrors": False,
-        "socket_timeout": 20, "retries": 2, "fragment_retries": 2,
+        "socket_timeout": 30, "retries": 5, "extractor_retries": 3, "fragment_retries": 10, "file_access_retries": 3,
         "max_filesize": MAX_FILE_BYTES, "nocheckcertificate": False, "cachedir": False,
         "cookiefile": None, "outtmpl": str(DOWNLOAD_DIR / "metadata-only" / "%(id)s.%(ext)s"),
     }
@@ -250,16 +250,20 @@ def run_download(job_id: str, url: str, request: DownloadRequest) -> None:
         options["format"] = "bestaudio/best"
         options["postprocessors"] = [{"key": "FFmpegExtractAudio", "preferredcodec": "mp3", "preferredquality": "192"}]
     else:
-        # Prefer a separate video-only + audio-only pair, then fall back to
-        # a single combined format. Unlike bv*, bv excludes formats already
-        # carrying audio, avoiding an ambiguous video+audio merge selection.
-        # The final file is independently checked with ffprobe below.
+        # Follow the resilient selector pattern used by mature yt-dlp web
+        # frontends: prefer separate video + audio streams, then accept only
+        # a combined fallback that explicitly contains BOTH stream types.
+        # The unfiltered /best fallback could otherwise produce a silent file
+        # on extractors with unusual format inventories.
         options["merge_output_format"] = "mp4"
         height = request.quality
         if height == "best":
-            options["format"] = "bv+ba/b"
+            options["format"] = "bestvideo+bestaudio/best[acodec!=none][vcodec!=none]"
         else:
-            options["format"] = f"bv[height<={height}]+ba/b[height<={height}]"
+            options["format"] = (
+                f"bestvideo[height<={height}]+bestaudio/"
+                f"best[height<={height}][acodec!=none][vcodec!=none]"
+            )
     if request.subtitles:
         options["writesubtitles"] = True
         options["subtitleslangs"] = request.subtitle_languages
@@ -291,21 +295,38 @@ def run_download(job_id: str, url: str, request: DownloadRequest) -> None:
             # This catches silent videos and malformed containers.
             for candidate in candidates:
                 probe = subprocess.run(
-                    ["ffprobe", "-v", "error", "-show_entries", "stream=codec_type",
-                     "-of", "csv=p=0", str(candidate)],
-                    capture_output=True, text=True, timeout=20, check=False,
+                    ["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,codec_name",
+                     "-of", "json", str(candidate)],
+                    capture_output=True, text=True, timeout=30, check=False,
                 )
                 if probe.returncode != 0:
-                    raise RuntimeError("The downloaded file could not be validated by FFprobe.")
-                stream_types = {line.strip() for line in probe.stdout.splitlines() if line.strip()}
+                    diagnostic = (probe.stderr or "").strip().replace("\\n", " ")[:240]
+                    raise RuntimeError(
+                        "FFprobe could not validate the downloaded file"
+                        + (f": {diagnostic}" if diagnostic else ".")
+                    )
+                try:
+                    streams = json.loads(probe.stdout).get("streams", [])
+                except (ValueError, AttributeError):
+                    streams = []
+                stream_types = {item.get("codec_type") for item in streams if isinstance(item, dict)}
+                audio_codecs = sorted({item.get("codec_name", "unknown") for item in streams
+                                       if isinstance(item, dict) and item.get("codec_type") == "audio"})
+                video_codecs = sorted({item.get("codec_name", "unknown") for item in streams
+                                       if isinstance(item, dict) and item.get("codec_type") == "video"})
                 if request.format == "mp3":
                     if "audio" not in stream_types:
                         raise RuntimeError("The source did not produce a valid audio track.")
                 elif not {"video", "audio"}.issubset(stream_types):
                     missing = "audio" if "audio" not in stream_types else "video"
+                    codec_note = (
+                        f" Detected video codec(s): {', '.join(video_codecs)}."
+                        if video_codecs else ""
+                    )
                     raise RuntimeError(
-                        f"The source produced a file without a {missing} track. "
-                        "LINKORA did not mark this file as a successful download."
+                        f"The downloaded file is missing its {missing} stream.{codec_note} "
+                        "The source may not provide a matching audio/video format. "
+                        "LINKORA has not marked this incomplete file as successful."
                     )
             total_bytes = sum(p.stat().st_size for p in candidates)
             if total_bytes > MAX_FILE_BYTES:
