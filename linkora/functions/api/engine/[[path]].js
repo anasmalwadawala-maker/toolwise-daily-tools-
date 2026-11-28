@@ -38,7 +38,7 @@ export async function onRequest({ request, env }) {
   const length = Number(request.headers.get("content-length") || 0);
   if (length > 10000) return json("Request is too large.", 413);
 
-  const target = new URL(path + incoming.search, backend.origin);
+  const target = new URL('/api' + path + incoming.search, backend.origin);
   const headers = new Headers();
   headers.set("X-LINKORA-API-KEY", apiKey);
   const contentType = request.headers.get("content-type");
