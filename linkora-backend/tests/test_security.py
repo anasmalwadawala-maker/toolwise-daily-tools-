@@ -20,9 +20,11 @@ class UrlValidationTests(unittest.TestCase):
         with self.assertRaises(HTTPException):
             validate_public_url("file:///etc/passwd")
 
-    def test_rejects_youtube_for_official_owner_export(self):
-        with self.assertRaises(HTTPException):
-            validate_public_url("https://youtu.be/example")
+    def test_accepts_public_youtube_host_for_ytdlp(self):
+        answer = [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("142.250.72.14", 443))]
+        with patch("app.main.socket.getaddrinfo", return_value=answer):
+            self.assertEqual(validate_public_url("https://www.youtube.com/watch?v=example"),
+                             "https://www.youtube.com/watch?v=example")
 
     def test_rejects_localhost(self):
         with self.assertRaises(HTTPException):
