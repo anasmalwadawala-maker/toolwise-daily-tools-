@@ -211,6 +211,17 @@ class DownloadLifecycleTests(unittest.TestCase):
         self.assertEqual(Path(response.path), media)
 
 
+class HealthDiagnosticsTests(unittest.TestCase):
+    def test_health_reports_required_runtime_capabilities_without_secrets(self):
+        result = linkora_main.health()
+        self.assertTrue(result["ok"])
+        self.assertIn("yt_dlp_version", result["diagnostics"])
+        self.assertIn("deno_available", result["diagnostics"])
+        self.assertIn("ejs_available", result["diagnostics"])
+        self.assertIn("ffmpeg_available", result["diagnostics"])
+        self.assertNotIn("LINKORA_API_KEY", str(result))
+
+
 class ApiKeyTests(unittest.TestCase):
     def test_requires_configured_key(self):
         with patch.dict(os.environ, {"LINKORA_API_KEY": ""}):
