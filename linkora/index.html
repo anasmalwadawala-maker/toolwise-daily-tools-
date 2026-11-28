@@ -53,17 +53,39 @@ footer{text-align:center;padding:28px 16px;color:var(--muted);font-size:12px}
 footer a{color:var(--brand);text-decoration:none}
 @media(max-width:700px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.downloader{padding:17px}.hero{padding-top:30px}}
 @media(max-width:480px){header{padding:19px 14px 30px}.inputrow{flex-direction:column}.inputrow button{width:100%}.grid{grid-template-columns:1fr}.section h2{font-size:19px}}
+
+/* LINKORA VidsSave-inspired experience — original Toolwise Daily styling */
+:root{--bg:#f5f6fa;--panel:#fff;--ink:#12141d;--muted:#626b78;--line:#e5e7eb;--brand:#00b943;--brand2:#00d64f;--dark:#fff;--success:#087443;--warn:#925b08}
+body{background:#f5f6fa;color:#12141d;font-family:Arial,system-ui,sans-serif}
+header{background:#fff;color:#12141d;padding:18px 18px 24px;border-bottom:1px solid #edf0f2}
+.logo{color:#12141d}.logo span{color:#00b943}.site-link{color:#566170}
+.hero{padding:30px 0 18px;text-align:center}
+.eyebrow{color:#00a83d}
+h1{font-size:clamp(30px,5vw,46px);letter-spacing:-1.2px;color:#12141d;line-height:1.12}
+.hero p{color:#626b78;max-width:620px}
+main{padding:26px 16px 60px}
+.downloader{max-width:820px;margin:0 auto 26px;padding:26px;border-radius:12px;box-shadow:0 8px 30px #1118270b}
+input{border:1px solid #d9dde4;border-radius:6px;padding:16px}
+button,.button{background:#00b943;border-radius:7px;padding:14px 22px}
+button:hover,.button:hover{background:#009f39}
+button.secondary,.button.secondary{background:#edf1f4;color:#344054}
+.panel{border-radius:12px}.tile{border-radius:10px}.status{border-radius:9px}
+.pill{background:#e8f9ee;color:#008c36}
+.note{background:#effaf2;border-color:#d3f2dc;color:#215c35}
+footer a{color:#00a83d}
+@media(max-width:600px){.hero{padding:22px 0 12px}.downloader{padding:17px}.inputrow{flex-direction:column}.inputrow button{width:100%}}
+
 </style>
 </head>
 <body>
 <header><div class="wrap">
   <div class="top"><a class="logo" href="https://toolwisedaily.wordpress.com/">Toolwise <span>Daily</span></a><a class="site-link" href="https://toolwisedaily.wordpress.com/">Back to Toolwise Daily ↗</a></div>
-  <div class="hero"><div class="eyebrow">A FREE TOOL BY TOOLWISE DAILY</div><h1>Download what you're<br>allowed to save.</h1><p>Paste a supported media-page or direct-file link. LINKORA uses yt-dlp for supported sites, plus direct-file downloads.</p></div>
+  <div class="hero"><div class="eyebrow">FREE ONLINE VIDEO DOWNLOADER</div><h1>YouTube Video Downloader</h1><p>Download videos in the formats and quality genuinely available from the source. Paste a link below to get started.</p></div>
 </div></header>
 <main class="wrap">
   <section class="panel downloader" aria-labelledby="download-label">
-    <label id="download-label" for="media-url">Paste a direct file URL or supported media-page link</label>
-    <div class="inputrow"><input id="media-url" type="url" inputmode="url" autocomplete="url" placeholder="https://example.com/media/video.mp4" aria-describedby="url-hint"><button id="check-btn" type="button">Check link</button></div>
+    <label id="download-label" for="media-url">Paste YouTube video link</label>
+    <div class="inputrow"><input id="media-url" type="url" inputmode="url" autocomplete="url" placeholder="https://www.youtube.com/watch?v=..." aria-describedby="url-hint"><button id="check-btn" type="button">Download</button></div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-top:14px">
       <label for="video-quality">Video quality
         <select id="video-quality" style="display:block;width:100%;padding:11px;border:1px solid #d8deea;border-radius:10px;background:#fff;font:inherit">
@@ -250,7 +272,7 @@ footer a{color:var(--brand);text-decoration:none}
    }catch(e){
      show((e.message||'The media engine could not process this link.')+' Not every site or video is supported.','warn');
      addAction('Open original page',url);
-   }finally{check.disabled=false;check.textContent='Check link'}
+   }finally{check.disabled=false;check.textContent='Download'}
  }
  async function loadHistory(){
    const area=document.getElementById('history-area');
