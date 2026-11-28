@@ -58,7 +58,7 @@ footer a{color:var(--brand);text-decoration:none}
 <body>
 <header><div class="wrap">
   <div class="top"><a class="logo" href="https://toolwisedaily.wordpress.com/">Toolwise <span>Daily</span></a><a class="site-link" href="https://toolwisedaily.wordpress.com/">Back to Toolwise Daily ↗</a></div>
-  <div class="hero"><div class="eyebrow">A FREE TOOL BY TOOLWISE DAILY</div><h1>Download what you're<br>allowed to save.</h1><p>Paste a direct media-file link to check it and download it to your device. Simple on mobile and desktop.</p></div>
+  <div class="hero"><div class="eyebrow">A FREE TOOL BY TOOLWISE DAILY</div><h1>Download what you're<br>allowed to save.</h1><p>Paste a supported media-page or direct-file link. LINKORA uses yt-dlp for supported sites, plus direct-file downloads.</p></div>
 </div></header>
 <main class="wrap">
   <section class="panel downloader" aria-labelledby="download-label">
@@ -84,7 +84,7 @@ footer a{color:var(--brand);text-decoration:none}
         <input id="playlist-items" type="text" maxlength="100" placeholder="1, 3, 5" style="display:block;width:100%;padding:11px;border:1px solid #d8deea;border-radius:10px">
       </label>
     </div>
-    <p class="hint" id="url-hint">Direct public files use the direct-download tool. Some supported media pages can use LINKORA’s separate download engine. YouTube owner downloads use official YouTube tools.</p>
+    <p class="hint" id="url-hint">Supported media pages use LINKORA’s yt-dlp engine. Direct public files use the direct-download tool. Only download content you are authorized to save.</p>
     <div id="status" class="status" role="status" aria-live="polite"></div>
     <div id="action-area" class="actions" hidden></div>
     <div class="actions"><button class="secondary" id="history-btn" type="button">View download history</button></div>
@@ -103,7 +103,7 @@ footer a{color:var(--brand);text-decoration:none}
     </div>
   </section>
 
-  <section class="section note"><strong>YouTube owner downloads:</strong> LINKORA does not extract video streams from YouTube. For a video uploaded to your own channel, use YouTube Studio or Google Takeout to download the official MP4/export. YouTube says its Studio download is generally 720p or 360p depending on the video. For someone else’s upload, ask the creator to provide the original file or a direct download link. LINKORA never bypasses sign-in, DRM, private-content controls or platform restrictions.</section>
+  <section class="section note"><strong>Supported media sources:</strong> LINKORA uses yt-dlp to inspect and process supported public media-page links, including YouTube when available. Extractor support can change, and some videos may be unavailable because of region, age, account, copyright, or platform restrictions. LINKORA does not bypass sign-in, DRM, private-content controls or access restrictions. Only save content you own or are authorized to download, where the platform permits it.</section>
 
   <section class="section panel" style="padding:20px">
     <h2>Responsible downloading</h2>
@@ -112,8 +112,8 @@ footer a{color:var(--brand);text-decoration:none}
 
   <section class="section panel" style="padding:20px">
     <h2>Frequently asked questions</h2>
-    <div class="faq"><h3>Can LINKORA download my YouTube uploads?</h3><p>LINKORA detects YouTube links and guides you to YouTube Studio or Google Takeout. You must sign in to the account that owns the channel and use YouTube’s own download/export controls. LINKORA does not fetch YouTube video streams.</p></div>
-    <div class="faq"><h3>Can I download someone else’s YouTube video if they gave permission?</h3><p>YouTube’s help page says you cannot download other users’ videos through its standard download feature. Ask the creator to send you the original file or provide a direct file link they are authorized to share.</p></div>
+    <div class="faq"><h3>Does LINKORA support YouTube?</h3><p>LINKORA uses yt-dlp to try supported public YouTube links. Availability depends on extractor support and the source's restrictions. It does not bypass sign-in, DRM, private-content controls or access restrictions.</p></div>
+    <div class="faq"><h3>Can every YouTube video be downloaded?</h3><p>No. Some videos may be unavailable because of age, region, account, copyright or platform restrictions. Only download content you own or are authorized to save, where permitted.</p></div>
     <div class="faq"><h3>Why does another social-media link not download?</h3><p>Social platforms often require authentication, signed URLs or their own download tools. LINKORA intentionally does not extract protected content or work around platform restrictions.</p></div>
     <div class="faq"><h3>Why can't LINKORA check some direct links?</h3><p>A source may deny server-side retrieval, require sign-in, rate-limit requests or block automated access. If you have permission, use the publisher’s own download option.</p></div>
     <div class="faq"><h3>Is LINKORA free?</h3><p>Yes. This version is free to use. Your browser and the file host may apply their own limits.</p></div>
@@ -136,13 +136,6 @@ footer a{color:var(--brand);text-decoration:none}
  function hostMatches(host,domain){return host===domain||host.endsWith('.'+domain)}
  function isSocial(host){return socialHosts.some(d=>hostMatches(host.toLowerCase(),d))}
  function isYouTube(host){const h=host.toLowerCase();return hostMatches(h,'youtube.com')||hostMatches(h,'youtu.be')||hostMatches(h,'youtube-nocookie.com')}
- function showYouTubeHelp(videoUrl){
-   show('YouTube link detected. LINKORA cannot download or extract YouTube streams. If this is a video uploaded to your own channel, sign in to the owning Google account and download it through YouTube Studio, or export your uploads with Google Takeout. If another creator owns it, ask them for the original file or an authorized direct download link.','warn');
-   addAction('Open YouTube Studio','https://studio.youtube.com/');
-   addAction('Open Google Takeout','https://takeout.google.com/');
-   addAction('YouTube download instructions','https://support.google.com/youtube/answer/56100');
-   if(videoUrl)addAction('Open YouTube video',videoUrl);
- }
  function isPrivateHost(host){
    const h=host.toLowerCase().replace(/^\[|\]$/g,'');
    if(h==='localhost'||h.endsWith('.localhost')||h.endsWith('.local'))return true;
@@ -321,7 +314,6 @@ footer a{color:var(--brand);text-decoration:none}
  async function checkLink(){
    const u=safeUrl(input.value.trim());
    if(!u){show('Enter a valid public http or https URL. Local/private network addresses are not accepted.','error');return}
-   if(isYouTube(u.hostname)){showYouTubeHelp(u.href);return}
    if(isSocial(u.hostname)){await checkEngine(u.href);return}
    const ext=extension(u.pathname);
    if(ext&&!fileExts.includes(ext)){show('This link ends in .'+ext+'. LINKORA only attempts common direct media and document formats. Open the original link to review its download options.','warn');addAction('Open original link',u.href);return}
