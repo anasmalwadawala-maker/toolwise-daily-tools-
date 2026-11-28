@@ -250,18 +250,16 @@ def run_download(job_id: str, url: str, request: DownloadRequest) -> None:
         options["format"] = "bestaudio/best"
         options["postprocessors"] = [{"key": "FFmpegExtractAudio", "preferredcodec": "mp3", "preferredquality": "192"}]
     else:
-        # Prefer a single-file format that already contains BOTH streams.
-        # If the source only exposes separate streams, require yt-dlp/FFmpeg
-        # to merge video + audio. Never fall back to a video-only "best" file.
+        # Use yt-dlp's documented combined-stream selector: prefer the best
+        # video-capable format plus best audio, then a muxed format. This also
+        # handles extractors (including Instagram) that report codec as
+        # "unknown" instead of a concrete codec name.
         options["merge_output_format"] = "mp4"
         height = request.quality
         if height == "best":
-            options["format"] = "best[acodec!=none][vcodec!=none]/bestvideo+bestaudio"
+            options["format"] = "bv*+ba/b"
         else:
-            options["format"] = (
-                f"best[height<={height}][acodec!=none][vcodec!=none]/"
-                f"bestvideo[height<={height}]+bestaudio"
-            )
+            options["format"] = f"bv*[height<={height}]+ba/b[height<={height}]"
     if request.subtitles:
         options["writesubtitles"] = True
         options["subtitleslangs"] = request.subtitle_languages
