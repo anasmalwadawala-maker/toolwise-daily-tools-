@@ -289,8 +289,24 @@ def startup_restore_history() -> None:
 
 @app.get("/health")
 def health() -> dict:
-    return {"ok": True, "service": "LINKORA Download API", "version": APP_VERSION,
-            "api_key_configured": bool(os.getenv("LINKORA_API_KEY"))}
+    # Safe runtime diagnostics help distinguish extractor failures from missing
+    # server dependencies without exposing secrets or environment variables.
+    try:
+        ejs_available = __import__("importlib.util", fromlist=["find_spec"]).find_spec("yt_dlp_ejs") is not None
+    except (ImportError, ValueError):
+        ejs_available = False
+    return {
+        "ok": True,
+        "service": "LINKORA Download API",
+        "version": APP_VERSION,
+        "api_key_configured": bool(os.getenv("LINKORA_API_KEY")),
+        "diagnostics": {
+            "yt_dlp_version": getattr(getattr(yt_dlp, "version", None), "__version__", "unknown"),
+            "deno_available": shutil.which("deno") is not None,
+            "ejs_available": ejs_available,
+            "ffmpeg_available": shutil.which("ffmpeg") is not None,
+        },
+    }
 
 
 @app.post("/api/info", dependencies=[Depends(require_api_key)])
