@@ -233,19 +233,18 @@ def run_download(job_id: str, url: str, request: DownloadRequest) -> None:
         # formats; fall back to the best available A/V pair without claiming
         # that every source can provide the requested container.
         if request.format == "webm":
+            # Only return WebM when the source actually exposes WebM formats.
             options["format"] = (
                 f"bestvideo[ext=webm]{height_filter}+bestaudio[ext=webm]/"
-                f"best[ext=webm]{height_filter}[acodec!=none][vcodec!=none]/"
-                f"bestvideo{height_filter}+bestaudio/"
-                f"best{height_filter}[acodec!=none][vcodec!=none]"
+                f"best[ext=webm]{height_filter}[acodec!=none][vcodec!=none]"
             )
             options["merge_output_format"] = "webm"
         elif request.format == "mp4":
+            # Only return MP4 when the source exposes MP4 video + M4A audio,
+            # or a combined MP4 stream. Do not silently relabel another codec.
             options["format"] = (
                 f"bestvideo[ext=mp4]{height_filter}+bestaudio[ext=m4a]/"
-                f"best[ext=mp4]{height_filter}[acodec!=none][vcodec!=none]/"
-                f"bestvideo{height_filter}+bestaudio/"
-                f"best{height_filter}[acodec!=none][vcodec!=none]"
+                f"best[ext=mp4]{height_filter}[acodec!=none][vcodec!=none]"
             )
             options["merge_output_format"] = "mp4"
         else:
