@@ -21,7 +21,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
-APP_VERSION = "0.1.0"
+APP_VERSION = "0.2.0"
 DOWNLOAD_DIR = Path(os.getenv("DOWNLOAD_DIR", "/tmp/linkora-downloads"))
 HISTORY_DB_PATH = Path(os.getenv("LINKORA_HISTORY_DB", str(DOWNLOAD_DIR / "linkora-history.sqlite3")))
 MAX_FILE_BYTES = int(os.getenv("MAX_FILE_BYTES", str(500 * 1024 * 1024)))
@@ -56,11 +56,11 @@ class DownloadRequest(BaseModel):
 
 
 def validate_options(request: DownloadRequest) -> None:
-    if request.format not in {"best", "mp3"}:
+    if request.format not in {"best", "mp4", "webm", "mp3", "m4a"}:
         raise HTTPException(status_code=400, detail="Unsupported output format")
-    if request.quality not in {"best", "1080", "720", "480", "360"}:
+    if request.quality not in {"best", "2160", "1440", "1080", "720", "480", "360"}:
         raise HTTPException(status_code=400, detail="Unsupported video quality")
-    if request.format == "mp3" and request.quality != "best":
+    if request.format in {"mp3", "m4a"} and request.quality != "best":
         raise HTTPException(status_code=400, detail="Video quality does not apply to MP3")
     for language in request.subtitle_languages:
         if not language or len(language) > 20 or not all(c.isalnum() or c in "-_*" for c in language):
@@ -175,7 +175,7 @@ def public_job(job: dict) -> dict:
 def base_ydl_options() -> dict:
     return {
         "noplaylist": True, "no_warnings": True, "quiet": True, "ignoreerrors": False,
-        "socket_timeout": 20, "retries": 2, "fragment_retries": 2,
+        "socket_timeout": 30, "retries": 5, "extractor_retries": 3, "fragment_retries": 10, "file_access_retries": 3,
         "max_filesize": MAX_FILE_BYTES, "nocheckcertificate": False, "cachedir": False,
         "cookiefile": None, "outtmpl": str(DOWNLOAD_DIR / "metadata-only" / "%(id)s.%(ext)s"),
     }
@@ -219,15 +219,40 @@ def run_download(job_id: str, url: str, request: DownloadRequest) -> None:
             options["playlist_items"] = ",".join(str(item) for item in request.playlist_items)
     options["outtmpl"] = str(job_dir / "%(title).80s-%(id)s.%(ext)s")
     options["progress_hooks"] = [progress_hook]
-    if request.format == "mp3":
+    if request.format in {"mp3", "m4a"}:
         options["format"] = "bestaudio/best"
-        options["postprocessors"] = [{"key": "FFmpegExtractAudio", "preferredcodec": "mp3", "preferredquality": "192"}]
+        options["postprocessors"] = [{
+            "key": "FFmpegExtractAudio",
+            "preferredcodec": request.format,
+            "preferredquality": "192",
+        }]
     else:
-        height = request.quality
-        if height == "best":
-            options["format"] = "bestvideo*+bestaudio/best"
+        height_filter = "" if request.quality == "best" else f"[height<={request.quality}]"
+        # Prefer the selected container when the source offers compatible
+        # formats; fall back to the best available A/V pair without claiming
+        # that every source can provide the requested container.
+        if request.format == "webm":
+            options["format"] = (
+                f"bestvideo[ext=webm]{height_filter}+bestaudio[ext=webm]/"
+                f"best[ext=webm]{height_filter}[acodec!=none][vcodec!=none]/"
+                f"bestvideo{height_filter}+bestaudio/"
+                f"best{height_filter}[acodec!=none][vcodec!=none]"
+            )
+            options["merge_output_format"] = "webm"
+        elif request.format == "mp4":
+            options["format"] = (
+                f"bestvideo[ext=mp4]{height_filter}+bestaudio[ext=m4a]/"
+                f"best[ext=mp4]{height_filter}[acodec!=none][vcodec!=none]/"
+                f"bestvideo{height_filter}+bestaudio/"
+                f"best{height_filter}[acodec!=none][vcodec!=none]"
+            )
+            options["merge_output_format"] = "mp4"
         else:
-            options["format"] = f"bestvideo[height<={height}]+bestaudio/best[height<={height}]/best"
+            options["format"] = (
+                f"bestvideo{height_filter}+bestaudio/"
+                f"best{height_filter}[acodec!=none][vcodec!=none]"
+            )
+            options["merge_output_format"] = "mp4"
     if request.subtitles:
         options["writesubtitles"] = True
         options["subtitleslangs"] = request.subtitle_languages
@@ -255,6 +280,36 @@ def run_download(job_id: str, url: str, request: DownloadRequest) -> None:
                           and not p.suffix.lower() in {".vtt", ".srt", ".ass", ".lrc", ".jpg", ".jpeg", ".png", ".webp"}]
             if not candidates:
                 raise RuntimeError("The source did not produce a downloadable file")
+            # A transfer reaching 100% is not enough: verify the final media
+            # streams after FFmpeg post-processing before marking a job done.
+            for candidate in candidates:
+                probe = subprocess.run(
+                    ["ffprobe", "-v", "error", "-show_entries", "stream=codec_type",
+                     "-of", "json", str(candidate)],
+                    capture_output=True, text=True, timeout=30, check=False,
+                )
+                if probe.returncode != 0:
+                    detail = (probe.stderr or "").strip().replace("\\n", " ")[:200]
+                    raise RuntimeError("The downloaded file failed media validation"
+                                       + (f": {detail}" if detail else "."))
+                try:
+                    stream_types = {
+                        item.get("codec_type")
+                        for item in json.loads(probe.stdout).get("streams", [])
+                        if isinstance(item, dict)
+                    }
+                except (ValueError, AttributeError, TypeError):
+                    stream_types = set()
+                if request.format in {"mp3", "m4a"}:
+                    if "audio" not in stream_types:
+                        raise RuntimeError("The downloaded audio file contains no valid audio stream.")
+                elif not {"video", "audio"}.issubset(stream_types):
+                    missing = "audio" if "audio" not in stream_types else "video"
+                    raise RuntimeError(
+                        f"The downloaded video is missing its {missing} stream. "
+                        "The source may not offer a compatible video/audio pair. "
+                        "LINKORA has not marked this incomplete file as successful."
+                    )
             total_bytes = sum(p.stat().st_size for p in candidates)
             if total_bytes > MAX_FILE_BYTES:
                 raise RuntimeError("The combined download exceeds the configured size limit")
