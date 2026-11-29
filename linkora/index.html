@@ -99,9 +99,14 @@ footer a{color:#00a83d}
     <label id="download-label" for="media-url">Paste a media or file link</label>
     <div class="inputrow"><input id="media-url" type="url" inputmode="url" autocomplete="url" placeholder="Paste a public video, audio, image or file URL…" aria-describedby="url-hint"><button id="check-btn" type="button">Download</button></div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-top:14px">
+      <label for="output-format">Output format
+        <select id="output-format" style="display:block;width:100%;padding:11px;border:1px solid #d8deea;border-radius:10px;background:#fff;font:inherit">
+          <option value="mp4">MP4 video</option><option value="webm">WebM video</option><option value="mp3">MP3 audio</option><option value="m4a">M4A audio</option>
+        </select>
+      </label>
       <label for="video-quality">Video quality
         <select id="video-quality" style="display:block;width:100%;padding:11px;border:1px solid #d8deea;border-radius:10px;background:#fff;font:inherit">
-          <option value="best">Best available</option><option value="1080">Up to 1080p</option><option value="720">Up to 720p</option><option value="480">Up to 480p</option><option value="360">Up to 360p</option>
+          <option value="best">Best available</option><option value="2160">Up to 4K / 2160p</option><option value="1440">Up to 2K / 1440p</option><option value="1080">Up to 1080p</option><option value="720">Up to 720p</option><option value="480">Up to 480p</option><option value="360">Up to 360p</option>
         </select>
       </label>
       <label style="display:flex;align-items:center;gap:8px;margin:0"><input id="want-subtitles" type="checkbox" style="width:auto"> Subtitles</label>
@@ -274,7 +279,7 @@ footer a{color:#00a83d}
  function selectedEngineOptions(url,format='best'){
    const languages=(document.getElementById('subtitle-languages').value||'en').split(',').map(v=>v.trim()).filter(Boolean).slice(0,5);
    const playlistItems=(document.getElementById('playlist-items').value||'').split(',').map(v=>Number(v.trim())).filter(v=>Number.isInteger(v)&&v>0).slice(0,25);
-   return {url,format,quality:format==='mp3'?'best':document.getElementById('video-quality').value,
+   return {url,format,quality:['mp3','m4a'].includes(format)?'best':document.getElementById('video-quality').value,
      subtitles:document.getElementById('want-subtitles').checked,
      automatic_subtitles:document.getElementById('want-auto-subtitles').checked,
      subtitle_languages:languages.length?languages:['en'],
@@ -298,7 +303,7 @@ footer a{color:#00a83d}
    const formats=Array.isArray(info.formats)?info.formats:[];
    const resolutions=[...new Set(formats.filter(f=>f.has_video).map(f=>{
      const value=String(f.resolution||'');const match=value.match(/(?:x|^)(\d{3,4})p?$/i)||value.match(/(\d{3,4})p/i);return match?Number(match[1]):0;
-   }).filter(h=>[1080,720,480,360].includes(h)))].sort((a,b)=>b-a);
+   }).filter(h=>[2160,1440,1080,720,480,360].includes(h)))].sort((a,b)=>b-a);
    const quality=document.getElementById('video-quality');
    if(resolutions.length){
      const current=quality.value;quality.replaceChildren();
@@ -319,9 +324,16 @@ footer a{color:#00a83d}
      const note=document.createElement('div');note.className='engine-result-meta';note.textContent='The source was detected, but it did not return a detailed format list. LINKORA will request the best available format.';card.appendChild(note);
    }
    const actionsRow=document.createElement('div');actionsRow.className='engine-result-actions';
-   const video=document.createElement('button');video.type='button';video.textContent='Download video';video.addEventListener('click',()=>downloadViaEngine(url,'best'));
-   const audio=document.createElement('button');audio.type='button';audio.className='secondary';audio.textContent='Download MP3';audio.addEventListener('click',()=>downloadViaEngine(url,'mp3'));
-   actionsRow.append(video,audio);card.appendChild(actionsRow);
+   const selected=document.createElement('button');selected.type='button';
+   const output=document.getElementById('output-format');
+   const selectedLabel=()=>{selected.textContent='Download '+output.options[output.selectedIndex].text;};
+   selectedLabel();output.addEventListener('change',selectedLabel);
+   selected.addEventListener('click',()=>downloadViaEngine(url,output.value));
+   const mp3=document.createElement('button');mp3.type='button';mp3.className='secondary';mp3.textContent='Download MP3';
+   mp3.addEventListener('click',()=>downloadViaEngine(url,'mp3'));
+   const m4a=document.createElement('button');m4a.type='button';m4a.className='secondary';m4a.textContent='Download M4A';
+   m4a.addEventListener('click',()=>downloadViaEngine(url,'m4a'));
+   actionsRow.append(selected,mp3,m4a);card.appendChild(actionsRow);
    actions.appendChild(card);
    const original=document.createElement('a');original.className='button secondary';original.textContent='Open original page';original.href=url;original.target='_blank';original.rel='noopener noreferrer';actions.appendChild(original);
  }
@@ -377,7 +389,7 @@ footer a{color:#00a83d}
  }
  async function downloadViaEngine(url,format){
    const buttons=actions.querySelectorAll('button');buttons.forEach(b=>b.disabled=true);
-   show(format==='mp3'?'Preparing download…':'Adding download to the queue…');
+   show(['mp3','m4a'].includes(format)?'Preparing audio download…':'Adding video download to the queue…');
    try{
      const job=await engineJson('/downloads',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(selectedEngineOptions(url,format))});
      if(!job.id)throw new Error('The download engine did not return a job ID.');
