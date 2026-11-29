@@ -60,10 +60,24 @@ class DownloadOptionTests(unittest.TestCase):
                                   subtitle_languages=["en", "en-US"], thumbnail=True)
         validate_options(request)
 
+    def test_accepts_2k_and_4k_quality(self):
+        for quality in ("2160", "1440"):
+            with self.subTest(quality=quality):
+                validate_options(DownloadRequest(url="https://example.com/video", quality=quality))
+
     def test_rejects_unsupported_quality(self):
-        request = DownloadRequest(url="https://example.com/video", quality="2160")
+        request = DownloadRequest(url="https://example.com/video", quality="4320")
         with self.assertRaises(HTTPException):
             validate_options(request)
+
+    def test_accepts_supported_output_formats(self):
+        for output_format in ("best", "mp4", "webm", "mp3", "m4a"):
+            with self.subTest(output_format=output_format):
+                validate_options(DownloadRequest(url="https://example.com/video", format=output_format))
+
+    def test_rejects_unknown_output_format(self):
+        with self.assertRaises(HTTPException):
+            validate_options(DownloadRequest(url="https://example.com/video", format="avi"))
 
     def test_rejects_invalid_subtitle_language(self):
         request = DownloadRequest(url="https://example.com/video", subtitle_languages=["../../etc"])
