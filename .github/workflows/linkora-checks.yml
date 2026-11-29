@@ -1,0 +1,67 @@
+name: LINKORA checks
+
+on:
+  pull_request:
+    paths:
+      - "linkora-backend/**"
+      - "linkora/index.html"
+      - "linkora/functions/api/engine/**"
+      - ".github/workflows/linkora-checks.yml"
+  push:
+    branches:
+      - "linkora/metube-feature-parity"
+    paths:
+      - "linkora-backend/**"
+      - "linkora/index.html"
+      - "linkora/functions/api/engine/**"
+      - ".github/workflows/linkora-checks.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  backend-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: linkora-backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install backend dependencies
+        run: pip install -r requirements.txt
+      - name: Compile backend
+        run: python -m compileall -q app tests
+      - name: Run backend tests
+        run: python -m unittest discover -s tests -v
+
+  frontend-syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check LINKORA browser JavaScript syntax
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("linkora/index.html").read_text()
+          scripts = re.findall(r"<script(?:\s[^>]*)?>(.*?)</script>", html, re.S | re.I)
+          if not scripts:
+              raise SystemExit("No inline scripts found")
+          Path("/tmp/linkora-inline.js").write_text("\n".join(scripts))
+          PY
+          node --check /tmp/linkora-inline.js
+      - name: Check Cloudflare proxy syntax
+        run: node --check "linkora/functions/api/engine/[[path]].js"
+
+  backend-image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build backend Docker image
+        run: docker build -t linkora-backend-check ./linkora-backend
