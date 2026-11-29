@@ -67,3 +67,8 @@ The MeTube project is licensed under AGPL-3.0. This backend does not reuse its s
 
 - MeTube: https://github.com/alexta69/metube
 - yt-dlp licensing: https://github.com/yt-dlp/yt-dlp#licensing
+
+
+### Automated checks
+
+Pull requests that change LINKORA run backend unit tests, Python compile checks, browser JavaScript syntax checks, Cloudflare proxy syntax checks, and a backend Docker image build through GitHub Actions.
