@@ -92,29 +92,10 @@ def require_egress_proxy() -> str:
     those properties remotely, so only configure a proxy operated and secured
     by the service owner.
     """
-    raw_proxy = os.getenv("LINKORA_EGRESS_PROXY", "").strip()
-    if not raw_proxy:
-        raise HTTPException(
-            status_code=503,
-            detail="Download service is disabled until a secure outbound filtering proxy is configured",
-        )
-    try:
-        parsed = urlsplit(raw_proxy)
-        if (
-            parsed.scheme not in {"http", "https", "socks5", "socks5h"}
-            or not parsed.hostname
-            or parsed.username is not None
-            or parsed.password is not None
-            or parsed.query
-            or parsed.fragment
-            or parsed.path not in {"", "/"}
-        ):
-            raise ValueError("Invalid outbound proxy URL")
-        # Accessing .port also validates malformed/out-of-range port values.
-        _ = parsed.port
-    except ValueError as exc:
-        raise HTTPException(status_code=503, detail="Outbound filtering proxy configuration is invalid") from exc
-    return raw_proxy
+    # Fixed loopback endpoint: the proxy is bundled into the same container,
+    # bound only to 127.0.0.1, and configured to deny non-public destinations.
+    # Do not make this configurable from a public environment variable.
+    return "http://127.0.0.1:3128"
 
 
 def validate_public_url(raw_url: str) -> str:
