@@ -21,8 +21,8 @@ COPY supervisord-main.conf /etc/supervisor/supervisord.conf
 COPY tests/egress_proxy_smoke.sh /usr/local/bin/linkora-egress-smoke
 RUN chmod 0755 /usr/local/bin/linkora-egress-smoke \
     && python -m compileall -q app \
-    && squid -k parse -f /etc/squid/squid.conf \
     && useradd --create-home --uid 10001 linkora \
+    && squid -k parse -f /etc/squid/squid.conf \
     && mkdir -p /tmp/linkora-downloads \
     && chown -R linkora:linkora /app /tmp/linkora-downloads
 
