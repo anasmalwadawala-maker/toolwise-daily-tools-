@@ -82,6 +82,41 @@ def require_api_key(x_linkora_api_key: str | None = Header(default=None)) -> Non
         raise HTTPException(status_code=401, detail="Invalid or missing API key")
 
 
+def require_egress_proxy() -> str:
+    """
+    Require a trusted outbound filtering proxy for every yt-dlp request.
+
+    The proxy is an infrastructure security boundary: it must resolve each
+    destination itself, reject loopback/private/link-local/reserved IP ranges,
+    and re-apply those checks after redirects. This application cannot verify
+    those properties remotely, so only configure a proxy operated and secured
+    by the service owner.
+    """
+    raw_proxy = os.getenv("LINKORA_EGRESS_PROXY", "").strip()
+    if not raw_proxy:
+        raise HTTPException(
+            status_code=503,
+            detail="Download service is disabled until a secure outbound filtering proxy is configured",
+        )
+    try:
+        parsed = urlsplit(raw_proxy)
+        if (
+            parsed.scheme not in {"http", "https", "socks5", "socks5h"}
+            or not parsed.hostname
+            or parsed.username is not None
+            or parsed.password is not None
+            or parsed.query
+            or parsed.fragment
+            or parsed.path not in {"", "/"}
+        ):
+            raise ValueError("Invalid outbound proxy URL")
+        # Accessing .port also validates malformed/out-of-range port values.
+        _ = parsed.port
+    except ValueError as exc:
+        raise HTTPException(status_code=503, detail="Outbound filtering proxy configuration is invalid") from exc
+    return raw_proxy
+
+
 def validate_public_url(raw_url: str) -> str:
     try:
         parsed = urlsplit(raw_url.strip())
@@ -178,7 +213,8 @@ def base_ydl_options() -> dict:
         "noplaylist": True, "no_warnings": True, "quiet": True, "ignoreerrors": False,
         "socket_timeout": 30, "retries": 5, "extractor_retries": 3, "fragment_retries": 10, "file_access_retries": 3,
         "max_filesize": MAX_FILE_BYTES, "nocheckcertificate": False, "cachedir": False,
-        "cookiefile": None, "outtmpl": str(DOWNLOAD_DIR / "metadata-only" / "%(id)s.%(ext)s"),
+        "cookiefile": None, "proxy": require_egress_proxy(),
+        "outtmpl": str(DOWNLOAD_DIR / "metadata-only" / "%(id)s.%(ext)s"),
     }
 
 
@@ -351,6 +387,7 @@ def health() -> dict:
 @app.post("/api/info", dependencies=[Depends(require_api_key)])
 async def inspect_media(request: DownloadRequest) -> dict:
     validate_options(request)
+    require_egress_proxy()
     url = validate_public_url(request.url)
 
     def inspect() -> dict:
@@ -387,6 +424,7 @@ async def inspect_media(request: DownloadRequest) -> dict:
 @app.post("/api/downloads", status_code=202, dependencies=[Depends(require_api_key)])
 def create_download(request: DownloadRequest, background_tasks: BackgroundTasks) -> dict:
     validate_options(request)
+    require_egress_proxy()
     prune_old_jobs()
     url = validate_public_url(request.url)
     with jobs_lock:
@@ -429,6 +467,7 @@ def retry_download(job_id: str, background_tasks: BackgroundTasks) -> dict:
         if active >= MAX_ACTIVE_JOBS:
             raise HTTPException(status_code=429, detail="Download queue is full. Try again shortly.")
         request = DownloadRequest(**old["request"])
+        require_egress_proxy()
         new_id = uuid.uuid4().hex
         new_job = {"id": new_id, "status": "queued", "progress": 0, "created_at": time.time(),
                    "format": request.format, "quality": request.quality, "request": request.model_dump()}

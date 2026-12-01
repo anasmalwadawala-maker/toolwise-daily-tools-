@@ -53,6 +53,38 @@ class UrlValidationTests(unittest.TestCase):
                 validate_public_url("https://example.com/video.mp4")
 
 
+class EgressProxyTests(unittest.TestCase):
+    def test_requires_configured_egress_proxy(self):
+        with patch.dict(os.environ, {"LINKORA_EGRESS_PROXY": ""}):
+            with self.assertRaises(HTTPException) as caught:
+                linkora_main.require_egress_proxy()
+            self.assertEqual(caught.exception.status_code, 503)
+
+    def test_rejects_proxy_credentials_and_unsafe_url_components(self):
+        invalid_values = (
+            "http://user:password@proxy.example:3128",
+            "http://proxy.example:3128/path",
+            "http://proxy.example:3128/?next=example.com",
+            "file:///etc/passwd",
+            "http:///missing-host",
+        )
+        for value in invalid_values:
+            with self.subTest(value=value), patch.dict(os.environ, {"LINKORA_EGRESS_PROXY": value}):
+                with self.assertRaises(HTTPException) as caught:
+                    linkora_main.require_egress_proxy()
+                self.assertEqual(caught.exception.status_code, 503)
+
+    def test_accepts_configured_internal_filter_proxy(self):
+        proxy = "http://egress-filter.internal:3128"
+        with patch.dict(os.environ, {"LINKORA_EGRESS_PROXY": proxy}):
+            self.assertEqual(linkora_main.require_egress_proxy(), proxy)
+
+    def test_yt_dlp_options_force_configured_proxy(self):
+        proxy = "http://egress-filter.internal:3128"
+        with patch.dict(os.environ, {"LINKORA_EGRESS_PROXY": proxy}):
+            self.assertEqual(linkora_main.base_ydl_options()["proxy"], proxy)
+
+
 class DownloadOptionTests(unittest.TestCase):
     def test_accepts_supported_quality_and_subtitle_options(self):
         request = DownloadRequest(url="https://example.com/video", quality="720",

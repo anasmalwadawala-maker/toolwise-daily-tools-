@@ -9,6 +9,8 @@ services:
     envVars:
       - key: LINKORA_API_KEY
         sync: false
+      - key: LINKORA_EGRESS_PROXY
+        sync: false
       - key: LINKORA_ALLOWED_ORIGINS
         sync: false
       - key: MAX_FILE_BYTES
