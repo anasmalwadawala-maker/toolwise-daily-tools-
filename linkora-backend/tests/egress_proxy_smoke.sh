@@ -5,7 +5,7 @@ PROXY_URL="${LINKORA_EGRESS_PROXY_URL:-http://127.0.0.1:3128}"
 
 check_blocked() {
   target="$1"
-  code="$(curl --silent --show-error --max-time 8 --output /dev/null --write-out '%{http_code}' --proxy "$PROXY_URL" "$target" || true)"
+  code="$(curl --silent --show-error --max-time 8 --noproxy "" --output /dev/null --write-out '%{http_code}' --proxy "$PROXY_URL" "$target" || true)"
   if [ "$code" != "403" ]; then
     printf 'FAIL: expected proxy 403 for %s, got %s\n' "$target" "$code" >&2
     exit 1
