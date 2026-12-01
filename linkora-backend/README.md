@@ -42,6 +42,20 @@ A Render free web service can run a Docker container, but it spins down after 15
 
 The included render.yaml is a deployment blueprint, not a deployed service. Do not deploy publicly until the API is placed behind a trusted same-origin proxy, secrets are configured, abuse controls and network-egress protections are reviewed, and real download tests are completed. Never put LINKORA_API_KEY in browser JavaScript or a public repository.
 
+### Build and smoke-test the bundled egress filter
+
+Build the image locally, start it with a strong API key, then run the private-destination checks from inside the container:
+
+    docker build -t linkora-api ./linkora-backend
+    docker run -d --name linkora-preview -p 8080:8080 \
+      -e LINKORA_API_KEY='replace-with-a-long-random-secret' linkora-api
+    docker exec linkora-preview /usr/local/bin/linkora-egress-smoke
+    docker logs linkora-preview
+    docker stop linkora-preview
+    docker rm linkora-preview
+
+The smoke test must report HTTP 403 for loopback, RFC1918, cloud-metadata/link-local, and IPv6 local destinations. A passing smoke test is necessary but not sufficient: test the actual built image and hosting network before any public exposure.
+
 
 ## Connect the backend to the LINKORA preview
 
