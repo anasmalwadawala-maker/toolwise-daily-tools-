@@ -104,7 +104,7 @@ async function buildTool(n){
    out(v)
   });
  } else if(["Percentage Calculator","Age Calculator","GST Calculator","Discount Calculator","Profit Margin Calculator","Unit Converter","Date Difference Calculator","Time Duration Calculator","Number to Words Converter","Random Number Generator"].includes(n)){
-  if(n==="Percentage Calculator")html=`<div class="row">${field("a","Percentage (%)","number","e.g. 20")}${field("b","Number","number","e.g. 500")}</div><div class="row">${field("c","Value","number","e.g. 25")}${field("d","Total","number","e.g. 100")}</div>`;
+  if(n==="Percentage Calculator")html=`<div class="row">${field("a","Percentage (%)","number","e.g. 20")}${field("b","Number","number","e.g. 500")}</div><div class="row">${field("c","Value (optional)","number","e.g. 25")}${field("d","Total (optional)","number","e.g. 100")}</div>`;
   if(n==="Age Calculator")html=field("dob","Date of birth","date");
   if(n==="GST Calculator")html=`<div class="row">${field("amt","Amount (₹)","number","1000")}${field("rate","GST rate (%)","number","18","18")}</div><label>Amount type</label><select id="inclusive"><option value="no">Amount excludes GST</option><option value="yes">Amount includes GST</option></select>`;
   if(n==="Discount Calculator")html=`<div class="row">${field("amt","Original price","number","1000")}${field("rate","Discount (%)","number","20")}</div>`;
@@ -117,7 +117,7 @@ async function buildTool(n){
   html+=action("Calculate",()=>{
    const num=id=>Number($(id).value);
    let v="";
-   if(n==="Percentage Calculator"){let a=num("a"),b=num("b"),c=num("c"),d=num("d"),hasSecond=$("c").value.trim()!==""||$("d").value.trim()!=="";let extra="";if(hasSecond){if(d===0)throw Error("Enter a non-zero total to calculate the percentage.");extra=`\n${c} is ${((c/d)*100).toFixed(2)}% of ${d}`;}v=`${a}% of ${b} = ${(a*b/100).toLocaleString()}${extra}`;}
+   if(n==="Percentage Calculator"){let a=num("a"),b=num("b"),c=num("c"),d=num("d"),hasSecond=$("c").value.trim()!==""||$("d").value.trim()!=="";let extra="";if(hasSecond){if($("c").value.trim()===""||$("d").value.trim()===""||d===0)throw Error("Enter both a value and a non-zero total to calculate the percentage.");extra=`\n${c} is ${((c/d)*100).toFixed(2)}% of ${d}`;}v=`${a}% of ${b} = ${(a*b/100).toLocaleString()}${extra}`;}
    if(n==="Age Calculator"){let raw=$("dob").value;if(!raw)throw Error("Choose your date of birth.");let [yy,mm,dd]=raw.split("-").map(Number),d=new Date(yy,mm-1,dd),now=new Date();if(d.getFullYear()!==yy||d.getMonth()!==mm-1||d.getDate()!==dd)throw Error("Choose a valid date.");if(d>new Date(now.getFullYear(),now.getMonth(),now.getDate()))throw Error("Date of birth cannot be in the future.");let y=now.getFullYear()-yy,m=now.getMonth()-(mm-1),day=now.getDate()-dd;if(day<0){m--;day+=new Date(now.getFullYear(),now.getMonth(),0).getDate()}if(m<0){y--;m+=12}v=`Age: ${y} years, ${m} months, ${day} days`;}
    if(n==="GST Calculator"){let a=num("amt"),r=num("rate")/100,inc=$("inclusive").value==="yes";let base=inc?a/(1+r):a,tax=inc?a-base:a*r;v=`Base amount: ₹${base.toFixed(2)}\nGST: ₹${tax.toFixed(2)}\nTotal: ₹${(base+tax).toFixed(2)}`;}
    if(n==="Discount Calculator"){let a=num("amt"),r=num("rate");v=`You save: ${(a*r/100).toFixed(2)}\nFinal price: ${(a-a*r/100).toFixed(2)}`;}
