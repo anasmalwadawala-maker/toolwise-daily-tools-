@@ -76,8 +76,8 @@ def validate_options(request: DownloadRequest) -> None:
 
 def require_api_key(x_linkora_api_key: str | None = Header(default=None)) -> None:
     expected = os.getenv("LINKORA_API_KEY", "")
-    if not expected:
-        raise HTTPException(status_code=503, detail="Download service is not configured")
+    if len(expected) < 32:
+        raise HTTPException(status_code=503, detail="Download service requires an API key of at least 32 characters")
     if not x_linkora_api_key or not hmac.compare_digest(x_linkora_api_key, expected):
         raise HTTPException(status_code=401, detail="Invalid or missing API key")
 
