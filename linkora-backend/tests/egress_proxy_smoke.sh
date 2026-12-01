@@ -5,12 +5,22 @@ PROXY_URL="${LINKORA_EGRESS_PROXY_URL:-http://127.0.0.1:3128}"
 
 check_blocked() {
   target="$1"
-  code="$(curl --silent --show-error --max-time 8 --noproxy "" --output /dev/null --write-out '%{http_code}' --proxy "$PROXY_URL" "$target" || true)"
+
+  # HTTPS is rejected during CONNECT, before TLS; inspect that response.
+  case "$target" in
+    https://*) write_out='%{http_connect}' ;;
+    *)         write_out='%{http_code}' ;;
+  esac
+
+  code="$(curl --silent --show-error --max-time 8 --noproxy "" \
+    --output /dev/null --write-out "$write_out" \
+    --proxy "$PROXY_URL" "$target" 2>/dev/null || true)"
+
   if [ "$code" != "403" ]; then
-    printf 'FAIL: expected proxy 403 for %s, got %s\n' "$target" "$code" >&2
+    printf 'FAIL: expected proxy 403 for %s, got %s\n' "$target" "${code:-000}" >&2
     exit 1
   fi
-  printf 'PASS: blocked %s\n' "$target"
+  printf 'PASS: proxy denied %s with HTTP 403\n' "$target"
 }
 
 check_blocked "http://127.0.0.1:8080/"
