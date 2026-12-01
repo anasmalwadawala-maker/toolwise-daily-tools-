@@ -49,12 +49,16 @@ After creating the Render service, keep it private to preview use. In the Cloudf
 
 - LINKORA_BACKEND_URL: the HTTPS origin of the Render service (no path suffix).
 - LINKORA_API_KEY: the same strong random secret configured in the Render service.
+- LINKORA_EGRESS_PROXY: configure this on the backend service itself as a trusted filtering proxy URL; do not put it in browser-visible variables. The service deliberately returns HTTP 503 for inspect/download/retry requests if it is missing or malformed.
 
 The Pages Function at linkora/functions/api/engine/[[path]].js injects the secret server-side. The browser never receives the API key. Do not set Production variables or enable production deployments while the public launch is on hold. Re-deploy the allowed preview branch only after the backend and secrets are configured.
 
 ## Security notes and remaining work
 
 - The API requires a secret key and validates the submitted URL and its DNS answers before extraction.
+- The API now fails closed: media inspection and download jobs are unavailable until `LINKORA_EGRESS_PROXY` is configured. yt-dlp is explicitly configured to use this proxy for its HTTP requests.
+- `LINKORA_EGRESS_PROXY` must point to a trusted outbound filtering proxy controlled by the operator. That proxy must resolve destination hostnames itself, block loopback/private/link-local/reserved IPv4 and IPv6 addresses, and repeat those checks for every redirect and secondary media/CDN request. The app-side URL/DNS check is only defense in depth; it is not a substitute for this network boundary.
+- Do not set this variable to a generic/open proxy or an untrusted third-party proxy. Do not expose the service until the proxy's egress-deny behavior has been independently tested. The application cannot prove that a configured proxy enforces the required network policy.
 - The API rejects configured keys shorter than 32 characters; use a randomly generated secret and keep it only in backend/Cloudflare Preview secrets.
 - The Cloudflare proxy accepts JSON POST bodies only and enforces its 10 KB request limit while streaming the body, including when Content-Length is absent.
 - DNS checks alone are not a complete SSRF defense: DNS rebinding and secondary URLs requested by extractors require additional network-level egress controls. Do not expose this API directly to the public internet as-is.
