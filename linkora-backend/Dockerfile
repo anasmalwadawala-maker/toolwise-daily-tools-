@@ -17,6 +17,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY app ./app
 COPY squid.conf /etc/squid/squid.conf
 COPY supervisord.conf /etc/supervisor/conf.d/linkora.conf
+COPY supervisord-main.conf /etc/supervisor/supervisord.conf
 COPY tests/egress_proxy_smoke.sh /usr/local/bin/linkora-egress-smoke
 RUN chmod 0755 /usr/local/bin/linkora-egress-smoke \
     && python -m compileall -q app \
