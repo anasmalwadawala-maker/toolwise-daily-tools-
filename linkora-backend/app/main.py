@@ -84,13 +84,11 @@ def require_api_key(x_linkora_api_key: str | None = Header(default=None)) -> Non
 
 def require_egress_proxy() -> str:
     """
-    Require a trusted outbound filtering proxy for every yt-dlp request.
+    Return the fixed loopback address of the bundled Squid outbound filter.
 
-    The proxy is an infrastructure security boundary: it must resolve each
-    destination itself, reject loopback/private/link-local/reserved IP ranges,
-    and re-apply those checks after redirects. This application cannot verify
-    those properties remotely, so only configure a proxy operated and secured
-    by the service owner.
+    Squid resolves destination hosts and applies the configured destination
+    ACLs to proxy requests. This is defense in depth, not a substitute for
+    hosting-level network egress restrictions.
     """
     # Fixed loopback endpoint: the proxy is bundled into the same container,
     # bound only to 127.0.0.1, and configured to deny non-public destinations.
