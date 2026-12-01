@@ -23,6 +23,7 @@ This is a backend foundation, not a promise that every platform or URL will work
     docker build -t linkora-api ./linkora-backend
     docker run --rm -p 8080:8080 \
       -e LINKORA_API_KEY='replace-with-a-long-random-secret' \
+      -e LINKORA_EGRESS_PROXY='http://your-controlled-egress-filter:3128' \
       -e LINKORA_ALLOWED_ORIGINS='http://localhost:5500' \
       linkora-api
 
@@ -45,11 +46,12 @@ The included render.yaml is a deployment blueprint, not a deployed service. Do n
 
 ## Connect the backend to the LINKORA preview
 
-After creating the Render service, keep it private to preview use. In the Cloudflare Pages project for LINKORA, add these as **Preview** environment variables only:
+After creating the Render service, keep it private to preview use. In the **Render backend service**, configure `LINKORA_EGRESS_PROXY` as a trusted filtering proxy URL. Do not put this variable in browser-visible settings. The service deliberately returns HTTP 503 for inspect/download/retry requests if it is missing or malformed.
+
+In the Cloudflare Pages project for LINKORA, add these as **Preview** environment variables only:
 
 - LINKORA_BACKEND_URL: the HTTPS origin of the Render service (no path suffix).
 - LINKORA_API_KEY: the same strong random secret configured in the Render service.
-- LINKORA_EGRESS_PROXY: configure this on the backend service itself as a trusted filtering proxy URL; do not put it in browser-visible variables. The service deliberately returns HTTP 503 for inspect/download/retry requests if it is missing or malformed.
 
 The Pages Function at linkora/functions/api/engine/[[path]].js injects the secret server-side. The browser never receives the API key. Do not set Production variables or enable production deployments while the public launch is on hold. Re-deploy the allowed preview branch only after the backend and secrets are configured.
 
