@@ -117,7 +117,7 @@ async function buildTool(n){
   html+=action("Calculate",()=>{
    const num=id=>Number($(id).value);
    let v="";
-   if(n==="Percentage Calculator"){let a=num("a"),b=num("b"),c=num("c"),d=num("d");v=`${a}% of ${b} = ${(a*b/100).toLocaleString()}\n${c} is ${d?((c/d)*100).toFixed(2):"undefined"}% of ${d}`;}
+   if(n==="Percentage Calculator"){let a=num("a"),b=num("b"),c=num("c"),d=num("d"),hasSecond=$("c").value.trim()!==""||$("d").value.trim()!=="";let extra="";if(hasSecond){if(d===0)throw Error("Enter a non-zero total to calculate the percentage.");extra=`\\n${c} is ${((c/d)*100).toFixed(2)}% of ${d}`;}v=`${a}% of ${b} = ${(a*b/100).toLocaleString()}${extra}`;}
    if(n==="Age Calculator"){let raw=$("dob").value;if(!raw)throw Error("Choose your date of birth.");let [yy,mm,dd]=raw.split("-").map(Number),d=new Date(yy,mm-1,dd),now=new Date();if(d.getFullYear()!==yy||d.getMonth()!==mm-1||d.getDate()!==dd)throw Error("Choose a valid date.");if(d>new Date(now.getFullYear(),now.getMonth(),now.getDate()))throw Error("Date of birth cannot be in the future.");let y=now.getFullYear()-yy,m=now.getMonth()-(mm-1),day=now.getDate()-dd;if(day<0){m--;day+=new Date(now.getFullYear(),now.getMonth(),0).getDate()}if(m<0){y--;m+=12}v=`Age: ${y} years, ${m} months, ${day} days`;}
    if(n==="GST Calculator"){let a=num("amt"),r=num("rate")/100,inc=$("inclusive").value==="yes";let base=inc?a/(1+r):a,tax=inc?a-base:a*r;v=`Base amount: ₹${base.toFixed(2)}\nGST: ₹${tax.toFixed(2)}\nTotal: ₹${(base+tax).toFixed(2)}`;}
    if(n==="Discount Calculator"){let a=num("amt"),r=num("rate");v=`You save: ${(a*r/100).toFixed(2)}\nFinal price: ${(a-a*r/100).toFixed(2)}`;}
