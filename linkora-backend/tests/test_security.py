@@ -232,15 +232,23 @@ class ApiKeyTests(unittest.TestCase):
                 require_api_key("anything")
             self.assertEqual(caught.exception.status_code, 503)
 
+    def test_rejects_weak_configured_key(self):
+        with patch.dict(os.environ, {"LINKORA_API_KEY": "short-secret"}):
+            with self.assertRaises(HTTPException) as caught:
+                require_api_key("short-secret")
+            self.assertEqual(caught.exception.status_code, 503)
+
     def test_rejects_wrong_key(self):
-        with patch.dict(os.environ, {"LINKORA_API_KEY": "secret-value"}):
+        strong_key = "a" * 40
+        with patch.dict(os.environ, {"LINKORA_API_KEY": strong_key}):
             with self.assertRaises(HTTPException) as caught:
                 require_api_key("wrong")
             self.assertEqual(caught.exception.status_code, 401)
 
     def test_accepts_correct_key(self):
-        with patch.dict(os.environ, {"LINKORA_API_KEY": "secret-value"}):
-            self.assertIsNone(require_api_key("secret-value"))
+        strong_key = "a" * 40
+        with patch.dict(os.environ, {"LINKORA_API_KEY": strong_key}):
+            self.assertIsNone(require_api_key(strong_key))
 
 
 if __name__ == "__main__":

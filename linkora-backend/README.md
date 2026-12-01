@@ -55,6 +55,8 @@ The Pages Function at linkora/functions/api/engine/[[path]].js injects the secre
 ## Security notes and remaining work
 
 - The API requires a secret key and validates the submitted URL and its DNS answers before extraction.
+- The API rejects configured keys shorter than 32 characters; use a randomly generated secret and keep it only in backend/Cloudflare Preview secrets.
+- The Cloudflare proxy accepts JSON POST bodies only and enforces its 10 KB request limit while streaming the body, including when Content-Length is absent.
 - DNS checks alone are not a complete SSRF defense: DNS rebinding and secondary URLs requested by extractors require additional network-level egress controls. Do not expose this API directly to the public internet as-is.
 - Add per-user quotas, rate limiting, job cancellation, automatic file cleanup, persistent job storage, and a secure Cloudflare Pages Function proxy before public launch.
 - Restrict supported domains or enforce a network egress allowlist in the production environment.
