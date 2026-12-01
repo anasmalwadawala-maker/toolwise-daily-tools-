@@ -54,35 +54,25 @@ class UrlValidationTests(unittest.TestCase):
 
 
 class EgressProxyTests(unittest.TestCase):
-    def test_requires_configured_egress_proxy(self):
-        with patch.dict(os.environ, {"LINKORA_EGRESS_PROXY": ""}):
-            with self.assertRaises(HTTPException) as caught:
-                linkora_main.require_egress_proxy()
-            self.assertEqual(caught.exception.status_code, 503)
+    def test_egress_proxy_is_fixed_to_bundled_loopback_filter(self):
+        with patch.dict(os.environ, {"LINKORA_EGRESS_PROXY": "http://untrusted.example:3128"}):
+            self.assertEqual(linkora_main.require_egress_proxy(), "http://127.0.0.1:3128")
 
-    def test_rejects_proxy_credentials_and_unsafe_url_components(self):
-        invalid_values = (
-            "http://user:password@proxy.example:3128",
-            "http://proxy.example:3128/path",
-            "http://proxy.example:3128/?next=example.com",
-            "file:///etc/passwd",
-            "http:///missing-host",
-        )
-        for value in invalid_values:
-            with self.subTest(value=value), patch.dict(os.environ, {"LINKORA_EGRESS_PROXY": value}):
-                with self.assertRaises(HTTPException) as caught:
-                    linkora_main.require_egress_proxy()
-                self.assertEqual(caught.exception.status_code, 503)
+    def test_yt_dlp_options_force_bundled_loopback_filter(self):
+        self.assertEqual(linkora_main.base_ydl_options()["proxy"], "http://127.0.0.1:3128")
 
-    def test_accepts_configured_internal_filter_proxy(self):
-        proxy = "http://egress-filter.internal:3128"
-        with patch.dict(os.environ, {"LINKORA_EGRESS_PROXY": proxy}):
-            self.assertEqual(linkora_main.require_egress_proxy(), proxy)
-
-    def test_yt_dlp_options_force_configured_proxy(self):
-        proxy = "http://egress-filter.internal:3128"
-        with patch.dict(os.environ, {"LINKORA_EGRESS_PROXY": proxy}):
-            self.assertEqual(linkora_main.base_ydl_options()["proxy"], proxy)
+    def test_squid_config_binds_only_loopback_and_blocks_private_ranges(self):
+        config = (Path(__file__).resolve().parents[1] / "squid.conf").read_text()
+        self.assertIn("http_port 127.0.0.1:3128", config)
+        for network in (
+            "10.0.0.0/8", "100.64.0.0/10", "127.0.0.0/8",
+            "169.254.0.0/16", "172.16.0.0/12", "192.168.0.0/16",
+            "fc00::/7", "fe80::/10", "ff00::/8",
+        ):
+            with self.subTest(network=network):
+                self.assertIn(network, config)
+        self.assertIn("http_access deny blocked_dst", config)
+        self.assertIn("http_access deny all", config)
 
 
 class DownloadOptionTests(unittest.TestCase):
