@@ -85,6 +85,9 @@ function parsePages(s,max){let a=[];s.split(",").forEach(part=>{let p=part.trim(
 async function buildTool(n){
  deferredEls={}; currentImage=null;
  let w=$("workarea"),html="";
+ // Clear the previous tool DOM before registering deferred handlers; otherwise
+ // a stale #go button can receive the new handler and then be replaced.
+ w.innerHTML="";
  const textTools=["Word Counter","Character Counter","Case Converter","Remove Duplicate Lines","Text to Slug Converter","Word Frequency Counter","Sentence Counter","Reading Time Calculator","Lorem Ipsum Generator","Text Reverser"];
  if(textTools.includes(n)){
   html=area("txt","Your text");
