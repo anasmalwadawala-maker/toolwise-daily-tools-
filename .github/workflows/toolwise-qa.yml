@@ -9,7 +9,7 @@ on:
       - main
 
 concurrency:
-  group: toolwise-daily-qa-${{ github.event.pull_request.head.ref || github.ref }}
+  group: toolwise-daily-qa-${{ github.event.pull_request.head.ref || github.ref_name }}
   cancel-in-progress: true
 
 permissions:
