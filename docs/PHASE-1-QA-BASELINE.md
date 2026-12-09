@@ -47,3 +47,26 @@ Baseline blob: ccaa4df76b30eaa6d4b2e64c8b2274c7556cd1ed
 
 ## Decision
 Audit baseline recorded. This document is not evidence that all 50 tools passed runtime testing. Runtime tests and fixes must be recorded individually before launch readiness can be claimed.
+
+
+## Phase 1 follow-up: targeted hardening (2026-12-10)
+
+Reviewed the 50-tool source and made a limited patch on this isolated branch:
+
+- Percentage calculator now requires all four numeric inputs and rejects a zero denominator instead of displaying an undefined percentage.
+- GST calculator validates non-negative amounts and a 0–100% rate.
+- Discount calculator validates non-negative prices and a 0–100% discount.
+- Profit-margin calculator rejects missing/negative numeric values.
+- Random-number generator requires safe integers, validates the range and caps the span at 1 billion.
+- Time-duration calculator now requires both valid time values.
+- Wi-Fi QR generation escapes reserved characters in SSID/password fields before building the Wi-Fi QR payload.
+
+Commit: `c50073d`.
+
+## Verification status
+
+- Source-level review: 50 tool definitions are present in 5 categories.
+- Patch application: successful; updated GitHub file commit returned.
+- Runtime/browser tests: **not yet run**. The connected repository actions do not provide a browser session in this workflow, and a successful file update is not a runtime test.
+- PDF/QR CDN loading, file downloads, mobile layout, browser back/forward, and all 50 tool workflows remain to be exercised in a real browser before launch.
+- Production WordPress pages and the default GitHub `main` branch were not changed.
