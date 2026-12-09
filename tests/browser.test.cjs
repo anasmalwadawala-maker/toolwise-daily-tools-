@@ -140,7 +140,7 @@ test("PDF merge combines two uploaded PDFs into a download", async () => {
   await page.locator("#back").click();
   await page.locator("#search").fill("Merge PDF");
   await page.locator(".toolcard").first().click();
-  await page.waitForFunction(() => !!window.PDFLib, { timeout: 15000 });
+  await page.waitForFunction(() => !!window.PDFLib, null, { timeout: 15000 });
   const pdfArrays = await page.evaluate(async () => {
     const output = [];
     for (let i = 0; i < 2; i++) {
