@@ -127,6 +127,7 @@ test("image resizer processes an uploaded image and downloads the result", async
   await page.locator(".toolcard").first().click();
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/z6sAAAAASUVORK5CYII=", "base64");
   await page.locator("#file").setInputFiles({ name: "tiny.png", mimeType: "image/png", buffer: png });
+  await page.locator("#preview").waitFor();
   await page.locator("#width").fill("2");
   await page.locator("#height").fill("2");
   const downloadPromise = page.waitForEvent("download");
