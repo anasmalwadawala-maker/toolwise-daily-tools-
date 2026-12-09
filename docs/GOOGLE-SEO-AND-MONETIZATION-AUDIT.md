@@ -40,3 +40,13 @@ Google Search Console data could not be retrieved through the connected GSC Wiza
 - Do not merge the draft PR or deploy the tools app to production.
 - Keep the 50 existing tools and existing published pages intact.
 - Continue source QA, accessibility/security review, link review, and prepare improvements on the isolated GitHub branch.
+
+
+## Additional monetization research
+
+- The official WordPress.com Affiliate Program is free to apply to and accepts content creators; it advertises commissions across WordPress.com, WooCommerce, Jetpack and Pressable. It is a possible fit only for genuine website-building/hosting tutorials where the recommendation helps readers; it is not a reason to turn the site into an affiliate-link directory.
+- Canva's official India help page says the Canvassador programme is currently closed for applications and is now the only route to Canva affiliate benefits. Do not build the plan around Canva affiliate commissions at this time.
+- A PartnerStack marketplace contains SaaS affiliate programmes, but each individual vendor, product, payout method and terms must be reviewed before recommending it. Do not add a link until the programme is open to the publisher, the product is genuinely useful, and its revenue model passes the user's halal screen.
+- The existing Affiliate Disclosure page currently states that Toolwise Daily does not use affiliate links or earn commissions. That statement is accurate as of the page's last update. Keep it until an approved programme is actually active; then update the disclosure and label every qualifying link near the recommendation.
+- The Privacy Policy says "After this site is launched" WordPress.com Free will display ads. The site is already live, so this wording is stale. Prepare a wording correction before the next approved privacy-page update.
+- WordPress.com Free platform ads are shown to visitors, but the site owner does not choose the individual ads or earn their revenue. This creates an ad-control limitation for a strict halal policy; disclose the platform role and do not describe these ads as Toolwise Daily income.
