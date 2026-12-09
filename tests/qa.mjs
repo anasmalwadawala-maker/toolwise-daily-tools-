@@ -39,4 +39,5 @@ for (const color of ["#101B35", "#315EE8", "#F4F5F1", "#D7F36C", "#647188"])
 
 assert.match(html, /@media\(max-width:850px\)/, "Tablet layout breakpoint missing");
 assert.match(html, /@media\(max-width:480px\)/, "Mobile layout breakpoint missing");
+assert.match(html, /function buildTool\(n\)[\s\S]*?w\.innerHTML="";/, "Each tool must clear stale controls before registering new handlers");
 console.log("PASS: 50 unique tools, 5 categories × 10, inline JS syntax, pinned libraries, validation patches, brand palette and responsive breakpoints.");
