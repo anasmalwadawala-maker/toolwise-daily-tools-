@@ -16,7 +16,7 @@ class ToolCatalogTests(unittest.TestCase):
     def test_catalog_keeps_all_50_existing_tools(self):
         match = re.search(r"const tools = \[(.*?)\n\];", HTML, re.S)
         self.assertIsNotNone(match, "Tool catalog declaration was not found")
-        entries = re.findall(r'^\["[^"]+","[^"]+","[^"]+"\]', match.group(1), re.M)
+        entries = re.findall(r'\["[^"]+","[^"]+","[^"]+"\]', match.group(1), re.M)
         self.assertEqual(len(entries), 50, "Existing 50-tool catalog must be preserved")
 
     def test_tool_cards_are_keyboard_focusable(self):
