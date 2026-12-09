@@ -122,7 +122,6 @@ test("mobile layout has no horizontal overflow and browser back restores the lis
 
 
 test("image resizer processes an uploaded image and downloads the result", async () => {
-  await page.locator("#back").click();
   await page.locator("#search").fill("Image Resizer");
   await page.locator(".toolcard").first().click();
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/z6sAAAAASUVORK5CYII=", "base64");
