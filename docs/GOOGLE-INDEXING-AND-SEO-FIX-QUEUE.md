@@ -99,3 +99,8 @@ All title/description rewrites are recommendations only. No published WordPress 
 - Device split: mobile 37 impressions and 2 clicks; desktop 11 impressions and 0 clicks. Mobile CTR was 5.41%, desktop CTR 0%.
 - India: 7 impressions and 2 clicks (28.57% CTR; average position 17.86). The remaining 41 impressions were distributed across 24 other countries in this small sample. Do not infer a large international audience from these few impressions.
 - Immediate content opportunity: keep the Notion AI tutorial accurate and improve its answer-first section and internal links, but treat the 1-impression query as a weak early signal, not proof of demand. The homepage and About page should use the complete brand name consistently.
+
+
+### Publishing cadence finding
+
+The 125 published posts are concentrated in a short window: 110 dated 2026-11-23, 13 dated 2026-11-22, and 2 dated 2026-11-21. This timing does not prove a Google penalty, but publishing 110 posts in one day while only 4 posts are indexed makes it especially important to stop bulk publishing and improve the strongest existing pages first. Review each article for original value, accurate current facts, first-hand evidence labels, distinct search intent, and genuinely useful examples. Do not generate more near-duplicate pages just to increase URL count.
