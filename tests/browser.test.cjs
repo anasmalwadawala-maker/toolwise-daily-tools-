@@ -124,9 +124,18 @@ test("mobile layout has no horizontal overflow and browser back restores the lis
 test("image resizer processes an uploaded image and downloads the result", async () => {
   await page.locator("#search").fill("Image Resizer");
   await page.locator(".toolcard").first().click();
-  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/z6sAAAAASUVORK5CYII=", "base64");
+  // Generate a valid PNG fixture in Chromium instead of relying on a
+  // hand-copied 1×1 PNG whose decoder compatibility can vary.
+  const pngBase64 = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 4; canvas.height = 4;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#315EE8"; ctx.fillRect(0, 0, 4, 4);
+    return canvas.toDataURL("image/png").split(",")[1];
+  });
+  const png = Buffer.from(pngBase64, "base64");
   await page.locator("#file").setInputFiles({ name: "tiny.png", mimeType: "image/png", buffer: png });
-  await page.locator("#preview").waitFor();
+  await page.locator("#preview").waitFor({ state: "visible" });
   await page.locator("#width").fill("2");
   await page.locator("#height").fill("2");
   const downloadPromise = page.waitForEvent("download");
