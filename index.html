@@ -60,8 +60,8 @@ function render(){
  const q=$("search").value.toLowerCase();
  const list=tools.filter(t=>(activeCat==="All tools"||t[1]===activeCat)&&(!q||(t[0]+" "+t[2]).toLowerCase().includes(q)));
  $("catTitle").textContent=activeCat;$("count").textContent=list.length+" tools";
- $("cards").innerHTML=list.map(t=>`<article class="toolcard" data-name="${t[0]}"><span class="tag">${t[1]}</span><h3>${t[0]}</h3><p>${t[2]}</p></article>`).join("");
- $("cards").querySelectorAll(".toolcard").forEach(c=>c.onclick=()=>openTool(c.dataset.name));
+ $("cards").innerHTML=list.map(t=>`<article class="toolcard" role="button" tabindex="0" aria-label="Open ${t[0]} tool" data-name="${t[0]}"><span class="tag">${t[1]}</span><h3>${t[0]}</h3><p>${t[2]}</p></article>`).join("");
+ $("cards").querySelectorAll(".toolcard").forEach(c=>{c.onclick=()=>openTool(c.dataset.name);c.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openTool(c.dataset.name)}}});
 }
 $("back").onclick=showListing;$("search").addEventListener("input",()=>{if(activeTool)showListing();else render()});
 function field(id,label,type="text",placeholder="",value=""){return `<label>${label}</label><input id="${id}" type="${type}" placeholder="${placeholder}" value="${value}">`}
