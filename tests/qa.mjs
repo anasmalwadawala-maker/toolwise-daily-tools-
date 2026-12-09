@@ -5,6 +5,8 @@ import assert from "node:assert/strict";
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const match = html.match(/const tools = (\[[\s\S]*?\n\]);/);
 assert.ok(match, "Tool registry must exist");
+assert.match(html, /<button class="toolcard" type="button"[^>]*aria-label="Open \$\{t\[0\]\}"/, "Tool cards must be native keyboard-operable buttons with accessible names");
+assert.match(html, /\.toolcard:focus-visible[^}]*outline:[^}]+}/, "Interactive cards must expose visible keyboard focus");
 const tools = vm.runInNewContext(match[1]);
 assert.equal(tools.length, 50, "Exactly 50 tools must be preserved");
 assert.equal(new Set(tools.map(t => t[0])).size, 50, "Tool names must be unique");
