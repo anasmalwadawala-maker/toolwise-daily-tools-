@@ -92,3 +92,10 @@ Google does not prescribe a strict title or meta-description character count; th
 ## Safety and publishing boundary
 
 All title/description rewrites are recommendations only. No published WordPress content, page title, post title, sitemap, or live SEO setting was modified. Apply them only after editorial review and separate publishing approval.
+
+### Query-to-page, device and country detail
+
+- Query-to-page rows visible in the same date window: "how to use notion ai" → Notion AI tutorial (1 impression, average position 4); "gamma vs canva" → Canva-vs-Gamma comparison (1 impression, position 79); "toolwise" → homepage (4 impressions, position 16) and About page (2 impressions, position 32.5).
+- Device split: mobile 37 impressions and 2 clicks; desktop 11 impressions and 0 clicks. Mobile CTR was 5.41%, desktop CTR 0%.
+- India: 7 impressions and 2 clicks (28.57% CTR; average position 17.86). The remaining 41 impressions were distributed across 24 other countries in this small sample. Do not infer a large international audience from these few impressions.
+- Immediate content opportunity: keep the Notion AI tutorial accurate and improve its answer-first section and internal links, but treat the 1-impression query as a weak early signal, not proof of demand. The homepage and About page should use the complete brand name consistently.
