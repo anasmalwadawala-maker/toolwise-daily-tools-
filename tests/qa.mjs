@@ -40,7 +40,7 @@ for (const color of ["#101B35", "#315EE8", "#F4F5F1", "#D7F36C", "#647188"])
 assert.match(html, /@media\(max-width:850px\)/, "Tablet layout breakpoint missing");
 assert.match(html, /@media\(max-width:480px\)/, "Mobile layout breakpoint missing");
 assert.match(html, /function buildTool\(n\)[\s\S]*?w\.innerHTML="";/, "Each tool must clear stale controls before registering new handlers");
-const jsonLd = html.match(/<script type="application\\/ld\\+json">([\\s\\S]*?)<\\/script>/);
+const jsonLd = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
 assert.ok(jsonLd, "JSON-LD structured data must exist");
 const structured = JSON.parse(jsonLd[1]);
 assert.equal(structured["@context"], "https://schema.org");
