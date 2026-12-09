@@ -119,3 +119,44 @@ test("mobile layout has no horizontal overflow and browser back restores the lis
   }));
   assert.ok(dimensions.content <= dimensions.viewport, JSON.stringify(dimensions));
 });
+
+
+test("image resizer processes an uploaded image and downloads the result", async () => {
+  await page.locator("#back").click();
+  await page.locator("#search").fill("Image Resizer");
+  await page.locator(".toolcard").first().click();
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/z6sAAAAASUVORK5CYII=", "base64");
+  await page.locator("#file").setInputFiles({ name: "tiny.png", mimeType: "image/png", buffer: png });
+  await page.locator("#width").fill("2");
+  await page.locator("#height").fill("2");
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Process image" }).click();
+  const download = await downloadPromise;
+  assert.equal(download.suggestedFilename(), "toolwise-image.jpg");
+});
+
+test("PDF merge combines two uploaded PDFs into a download", async () => {
+  await page.locator("#back").click();
+  await page.locator("#search").fill("Merge PDF");
+  await page.locator(".toolcard").first().click();
+  await page.waitForFunction(() => !!window.PDFLib, { timeout: 15000 });
+  const pdfArrays = await page.evaluate(async () => {
+    const output = [];
+    for (let i = 0; i < 2; i++) {
+      const pdf = await window.PDFLib.PDFDocument.create();
+      pdf.addPage();
+      output.push(Array.from(await pdf.save()));
+    }
+    return output;
+  });
+  const files = pdfArrays.map((bytes, i) => ({
+    name: "sample-" + i + ".pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from(bytes)
+  }));
+  await page.locator("#file").setInputFiles(files);
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Process PDF" }).click();
+  const download = await downloadPromise;
+  assert.equal(download.suggestedFilename(), "merged.pdf");
+});
