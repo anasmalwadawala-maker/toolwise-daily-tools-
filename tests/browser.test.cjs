@@ -2,9 +2,10 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const http = require("node:http");
+const path = require("node:path");
 const { chromium } = require("playwright");
 
-const html = fs.readFileSync(new URL("../index.html", "file://" + __filename.replace(/\\/[^/]*$/, "/")), "utf8");
+const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
 let server, browser, page;
 const pageErrors = [];
 
