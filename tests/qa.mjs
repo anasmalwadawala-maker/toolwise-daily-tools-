@@ -15,7 +15,7 @@ for (const category of expected) {
   assert.ok(tools.filter(t => t[1] === category).every(t => t[2].trim()), category + " descriptions must be present");
 }
 
-const scripts = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)];
+const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
 assert.ok(scripts.length, "Application script must exist");
 new vm.Script(scripts.at(-1)[1], { filename: "index.html:inline-script" });
 
@@ -37,7 +37,6 @@ for (const phrase of [
 for (const color of ["#101B35", "#315EE8", "#F4F5F1", "#D7F36C", "#647188"])
   assert.ok(html.toLowerCase().includes(color.toLowerCase()), "Brand color missing: " + color);
 
-assert.match(html, /@media\\(max-width:850px\\)/, "Tablet layout breakpoint missing");
-assert.match(html, /@media\\(max-width:480px\\)/, "Mobile layout breakpoint missing");
-assert.ok(!/https?:\\/\\/[^"'\\s]+/.test(""), "sanity");
+assert.match(html, /@media\(max-width:850px\)/, "Tablet layout breakpoint missing");
+assert.match(html, /@media\(max-width:480px\)/, "Mobile layout breakpoint missing");
 console.log("PASS: 50 unique tools, 5 categories × 10, inline JS syntax, pinned libraries, validation patches, brand palette and responsive breakpoints.");
