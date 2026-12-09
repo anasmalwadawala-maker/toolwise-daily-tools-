@@ -126,15 +126,25 @@ test("image resizer processes an uploaded image and downloads the result", async
   await page.locator(".toolcard").first().click();
   // Generate a valid PNG fixture in Chromium instead of relying on a
   // hand-copied 1×1 PNG whose decoder compatibility can vary.
-  const pngBase64 = await page.evaluate(() => {
+  await page.evaluate(() => {
     const canvas = document.createElement("canvas");
     canvas.width = 4; canvas.height = 4;
     const ctx = canvas.getContext("2d");
     ctx.fillStyle = "#315EE8"; ctx.fillRect(0, 0, 4, 4);
-    return canvas.toDataURL("image/png").split(",")[1];
+    canvas.toBlob(blob => {
+      const file = new File([blob], "tiny.png", { type: "image/png" });
+      const transfer = new DataTransfer();
+      transfer.items.add(file);
+      const input = document.querySelector("#file");
+      input.files = transfer.files;
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    }, "image/png");
   });
-  const png = Buffer.from(pngBase64, "base64");
-  await page.locator("#file").setInputFiles({ name: "tiny.png", mimeType: "image/png", buffer: png });
+  await page.waitForFunction(() => {
+    const output = document.querySelector("#out")?.textContent || "";
+    return output.startsWith("Loaded ") || output.startsWith("Something went wrong:");
+  }, null, { timeout: 10000 });
+  assert.match(await page.locator("#out").innerText(), /^Loaded /);
   await page.locator("#preview").waitFor({ state: "visible" });
   await page.locator("#width").fill("2");
   await page.locator("#height").fill("2");
