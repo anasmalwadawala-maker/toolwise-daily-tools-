@@ -104,3 +104,8 @@ All title/description rewrites are recommendations only. No published WordPress 
 ### Publishing cadence finding
 
 The 125 published posts are concentrated in a short window: 110 dated 2026-11-23, 13 dated 2026-11-22, and 2 dated 2026-11-21. This timing does not prove a Google penalty, but publishing 110 posts in one day while only 4 posts are indexed makes it especially important to stop bulk publishing and improve the strongest existing pages first. Review each article for original value, accurate current facts, first-hand evidence labels, distinct search intent, and genuinely useful examples. Do not generate more near-duplicate pages just to increase URL count.
+
+
+### Articles archive crawl
+
+A separate crawl of the Articles hub found 23 pagination/query-string variants (for example, query-100-page) that correctly canonicalize to the clean /articles/ URL. These are not separate pages that should be indexed; no canonical change is recommended. One paginated variant was at crawl depth 5, so the future hub design should make important topic/category links easier to reach without relying on deep pagination.
