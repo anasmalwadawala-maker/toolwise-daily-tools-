@@ -179,3 +179,13 @@ test("PDF merge combines two uploaded PDFs into a download", async () => {
   const download = await downloadPromise;
   assert.equal(download.suggestedFilename(), "merged.pdf");
 });
+
+test("tool cards are native buttons and open with the keyboard", async () => {
+  await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
+  const first = page.locator(".toolcard").first();
+  assert.equal(await first.evaluate(el => el.tagName), "BUTTON");
+  await first.focus();
+  assert.equal(await first.evaluate(el => el.matches(":focus-visible")), true);
+  await page.keyboard.press("Enter");
+  assert.equal(await page.locator("#toolview").evaluate(el => el.classList.contains("active")), true);
+});
