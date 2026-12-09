@@ -70,3 +70,18 @@ Commit: `c50073d`.
 - Runtime/browser tests: **not yet run**. The connected repository actions do not provide a browser session in this workflow, and a successful file update is not a runtime test.
 - PDF/QR CDN loading, file downloads, mobile layout, browser back/forward, and all 50 tool workflows remain to be exercised in a real browser before launch.
 - Production WordPress pages and the default GitHub `main` branch were not changed.
+
+
+## Chromium browser QA — first live run
+
+A real Chromium run uncovered and helped fix a genuine app defect: when switching tools, a new event handler could bind to the previous tool's stale button, then disappear when the work area was replaced. The app now clears the previous tool DOM before registering the next tool's deferred handlers (commit e4f25a4).
+
+Verified browser checks on that code commit:
+- All 50 tool cards opened a real interface (50/50).
+- Percentage, GST, discount and overnight time-duration calculations returned expected outputs.
+- Wi-Fi QR payload correctly escaped reserved SSID/password characters.
+- Mobile viewport had no horizontal overflow, and browser Back restored the tool listing.
+
+Two added file-processing tests (image resize and PDF merge) did not reach the tools because the test harness attempted to click a hidden Back button while already on the listing page. The harness navigation was corrected; these file-processing tests must pass in a subsequent run before the file workflows can be marked verified.
+
+The overall browser workflow is therefore not yet green. Do not treat the four passing checks as proof that all 50 tools' full workflows are verified.
