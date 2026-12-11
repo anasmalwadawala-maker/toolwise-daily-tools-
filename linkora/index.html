@@ -338,7 +338,6 @@ footer a{color:#00a83d}
    const original=document.createElement('a');original.className='button secondary';original.textContent='Open original page';original.href=url;original.target='_blank';original.rel='noopener noreferrer';actions.appendChild(original);
  }
  async function checkEngine(url){
-   if(!window.confirm('Continue only if you own this content or are authorized to download it AND the source platform permits downloading. LINKORA does not bypass logins, DRM, paywalls or access controls. Continue?'))return;
    check.disabled=true;check.textContent='Checking…';
    show('Checking whether LINKORA’s media engine supports this source…');
    try{

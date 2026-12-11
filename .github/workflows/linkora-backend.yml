@@ -5,6 +5,7 @@ on:
     branches:
       - linkora/metube-style-backend
       - linkora/metube-feature-parity
+      - linkora/supervisor-shutdown-hardening
   pull_request:
     paths:
       - "linkora-backend/**"
