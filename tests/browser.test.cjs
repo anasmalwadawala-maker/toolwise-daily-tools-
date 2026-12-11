@@ -122,6 +122,9 @@ test("mobile layout has no horizontal overflow and browser back restores the lis
 
 
 test("image resizer processes an uploaded image and downloads the result", async () => {
+  // Start from a known listing state; earlier tests may leave a tool view active.
+  await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
+  await page.locator(".toolcard").first().waitFor();
   await page.locator("#search").fill("Image Resizer");
   await page.locator(".toolcard").first().click();
   // Generate a valid PNG fixture in Chromium instead of relying on a
@@ -155,7 +158,9 @@ test("image resizer processes an uploaded image and downloads the result", async
 });
 
 test("PDF merge combines two uploaded PDFs into a download", async () => {
-  await page.locator("#back").click();
+  // Reset instead of relying on the previous test to leave the app on its listing.
+  await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
+  await page.locator(".toolcard").first().waitFor();
   await page.locator("#search").fill("Merge PDF");
   await page.locator(".toolcard").first().click();
   await page.waitForFunction(() => !!window.PDFLib, null, { timeout: 15000 });
