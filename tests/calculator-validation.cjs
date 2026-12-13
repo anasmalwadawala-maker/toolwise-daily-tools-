@@ -13,6 +13,17 @@ const assert = require("node:assert/strict");
     const calculate = () => page.locator("#go").click();
     const output = () => page.locator("#out").innerText();
 
+    // Smoke-open every catalogue entry to catch missing handlers, broken
+    // render paths, and tool-title/catalogue mismatches across all 50 tools.
+    const catalogue = await page.evaluate(() => tools.map(tool => tool[0]));
+    assert.equal(catalogue.length, 50, "Expected exactly 50 catalogue tools");
+    for (const name of catalogue) {
+      await open(name);
+      assert.equal(await page.locator("#toolTitle").innerText(), name);
+      assert.equal(await page.locator("#toolView").isVisible(), true);
+    }
+    console.log("All 50 tools opened successfully.");
+
     await open("Percentage Calculator");
     await page.locator("#a").fill("20");
     await page.locator("#b").fill("200");
