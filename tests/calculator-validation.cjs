@@ -25,6 +25,20 @@ const assert = require("node:assert/strict");
     console.log("All 50 tools opened successfully.");
 
     await open("Percentage Calculator");
+    await page.locator("#a").fill("");
+    await page.locator("#b").fill("200");
+    await page.locator("#c").fill("50");
+    await page.locator("#d").fill("100");
+    await calculate();
+    assert.match(await output(), /Enter valid numbers in all fields/);
+
+    await page.locator("#a").fill("1e308");
+    await page.locator("#b").fill("1e308");
+    await page.locator("#c").fill("50");
+    await page.locator("#d").fill("100");
+    await calculate();
+    assert.match(await output(), /Numbers are too large/);
+
     await page.locator("#a").fill("20");
     await page.locator("#b").fill("200");
     await page.locator("#c").fill("50");
