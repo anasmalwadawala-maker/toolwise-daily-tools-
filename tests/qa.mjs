@@ -33,7 +33,10 @@ for (const phrase of [
   "discount from 0 to 100%.",
   "Number.isSafeInteger(a)",
   "Choose both times.",
-  "const wifiEscape=value=>String(value).replace"
+  "const wifiEscape=value=>String(value).replace",
+  "MAX_UPLOAD_BYTES=20*1024*1024",
+  "MAX_IMAGE_PIXELS=40000000",
+  "Page ranges must be in ascending order"
 ]) assert.ok(html.includes(phrase), "Expected validation/escaping fix missing: " + phrase);
 
 for (const color of ["#101B35", "#315EE8", "#F4F5F1", "#D7F36C", "#647188"])
