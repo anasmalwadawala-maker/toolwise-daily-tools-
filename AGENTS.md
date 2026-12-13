@@ -20,6 +20,13 @@ Maintain and improve the existing Toolwise Daily tools application with a mobile
 7. Review the diff for regressions, accessibility, privacy, security, performance, and dependency/license risk.
 8. Report exact commit, test results, limitations, and remaining blockers.
 
+## AI coding discipline — Karpathy-inspired
+- Think before coding: state material assumptions, identify ambiguity and trade-offs, and ask only when a genuine blocker cannot be resolved safely. Otherwise proceed with a documented conservative assumption.
+- Simplicity first: implement the smallest complete change; do not add speculative features, abstractions, or configurability.
+- Surgical changes: touch only files and lines required by the task; preserve unrelated behavior and report unrelated issues instead of opportunistically refactoring them.
+- Goal-driven execution: convert each task into observable acceptance criteria, add a regression test where appropriate, run the relevant checks, inspect failures, and iterate until verified.
+- Before finishing, compare the diff against the request and explain what evidence proves each success criterion. Never equate a successful build with verified production behavior.
+
 ## Safety and approvals
 - Default budget is ₹0. No paid APIs, hosting, subscriptions, domains, or advertising spend without explicit approval.
 - Do not merge PRs, deploy production, publish WordPress changes, or alter production infrastructure without explicit approval.
