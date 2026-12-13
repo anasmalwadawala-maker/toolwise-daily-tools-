@@ -67,7 +67,7 @@ $("back").onclick=showListing;$("search").addEventListener("input",()=>{if(activ
 function field(id,label,type="text",placeholder="",value=""){return `<label>${label}</label><input id="${id}" type="${type}" placeholder="${placeholder}" value="${value}">`}
 function area(id,label,placeholder="Paste or type here..."){return `<label>${label}</label><textarea id="${id}" placeholder="${placeholder}"></textarea>`}
 function action(label,fn){
- if(typeof fn==="function") $("go").onclick=async()=>{try{const result=fn();if(result&&typeof result.then==="function")await result}catch(e){out("Something went wrong: "+(e&&e.message?e.message:String(e)))}};
+ if(typeof fn==="function") (deferredEls.go||(deferredEls.go={})).onclick=async()=>{try{const result=fn();if(result&&typeof result.then==="function")await result}catch(e){out("Something went wrong: "+(e&&e.message?e.message:String(e)))}};
  return `<button class="btn" id="go" type="button">${label}</button><div class="output" id="out" aria-live="polite">Your result will appear here.</div>`
 }
 function fileInput(label="Choose file",accept="*/*",multiple=false){return `<label>${label}</label><input id="file" type="file" accept="${accept}" ${multiple?"multiple":""}>`}
