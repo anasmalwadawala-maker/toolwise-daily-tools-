@@ -9,7 +9,7 @@ const assert = require("node:assert/strict");
     const page = await browser.newPage();
     await page.route("https://**/*", route => route.abort());
     await page.setContent(html, { waitUntil: "domcontentloaded" });
-    const open = name => page.evaluate(name => openTool(name, false), name);
+    const open = async name => { const title = await page.evaluate(name => { if (typeof openTool !== "function") throw new Error("Tool UI did not initialise"); openTool(name, false); return document.querySelector("#toolTitle")?.textContent; }, name); assert.equal(title, name, `Could not open ${name}`); };
     const calculate = () => page.locator("#go").click();
     const output = () => page.locator("#out").innerText();
 
