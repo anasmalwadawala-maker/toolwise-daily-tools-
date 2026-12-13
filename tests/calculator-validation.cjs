@@ -20,7 +20,7 @@ const assert = require("node:assert/strict");
     for (const name of catalogue) {
       await open(name);
       assert.equal(await page.locator("#toolTitle").innerText(), name);
-      assert.equal(await page.locator("#toolView").isVisible(), true);
+      assert.equal(await page.locator("#toolview").isVisible(), true);
     }
     console.log("All 50 tools opened successfully.");
 
