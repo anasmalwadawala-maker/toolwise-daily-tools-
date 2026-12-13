@@ -185,6 +185,34 @@ test("PDF merge combines two uploaded PDFs into a download", async () => {
   assert.equal(download.suggestedFilename(), "merged.pdf");
 });
 
+test("oversized image uploads are rejected and clear the previous selection", async () => {
+  await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
+  await page.locator("#search").fill("Image Resizer");
+  await page.locator(".toolcard").first().click();
+  const oversized = { name: "too-large.png", mimeType: "image/png", buffer: Buffer.alloc(20 * 1024 * 1024 + 1) };
+  await page.locator("#file").setInputFiles(oversized);
+  await page.waitForFunction(() => /20 MB or smaller/.test(document.querySelector("#out")?.textContent || ""));
+  assert.match(await page.locator("#out").innerText(), /20 MB or smaller/);
+  assert.equal(await page.locator("#preview").count(), 0);
+});
+
+test("PDF page ranges reject reversed, malformed and out-of-range input", async () => {
+  await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
+  await page.locator("#search").fill("Split PDF");
+  await page.locator(".toolcard").first().click();
+  const bytes = await page.evaluate(async () => {
+    const pdf = await window.PDFLib.PDFDocument.create();
+    pdf.addPage(); pdf.addPage(); pdf.addPage();
+    return Array.from(await pdf.save());
+  });
+  await page.locator("#file").setInputFiles({ name: "three-pages.pdf", mimeType: "application/pdf", buffer: Buffer.from(bytes) });
+  for (const [value, expected] of [["3-1", /ascending order/], ["1,,2", /empty page-range/], ["1-4", /between 1 and 3/], ["one", /page numbers and ranges/]]) {
+    await page.locator("#pages").fill(value);
+    await page.getByRole("button", { name: "Process PDF" }).click();
+    assert.match(await page.locator("#out").innerText(), expected);
+  }
+});
+
 test("tool cards are native buttons and open with the keyboard", async () => {
   await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
   const first = page.locator(".toolcard").first();
