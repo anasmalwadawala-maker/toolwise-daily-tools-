@@ -212,6 +212,8 @@ test("PDF page ranges reject reversed, malformed and out-of-range input", async 
   assert.equal(await pdfInput.evaluate(input => input.files.length), 1, "PDF fixture must be attached before processing");
   for (const [value, expected] of [["3-1", /ascending order/], ["1,,2", /empty page-range/], ["1-4", /between 1 and 3/], ["one", /page numbers and ranges/]]) {
     await page.locator("#pages").fill(value);
+    assert.equal(await pdfInput.evaluate(input => input.files.length), 1, "PDF selection must remain attached before every page-range validation");
+    assert.equal(await page.locator("#go").evaluate(button => typeof button.onclick === "function"), true, "PDF processing handler must be attached");
     await page.getByRole("button", { name: "Process PDF" }).click();
     assert.match(await page.locator("#out").innerText(), expected);
   }
