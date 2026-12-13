@@ -28,8 +28,13 @@ const assert = require("node:assert/strict");
     await open("Date Difference Calculator");
     await page.locator("#d1").fill("2024-02-28");
     await page.locator("#d2").fill("2024-03-01");
+    assert.equal(await page.locator("#d1").inputValue(), "2024-02-28");
+    assert.equal(await page.locator("#d2").inputValue(), "2024-03-01");
+    assert.equal(await page.locator("#go").count(), 1);
     await calculate();
-    assert.match(await output(), /Difference: 2 days/);
+    const dateOutput = await output();
+    console.log("Date calculator output:", dateOutput);
+    assert.match(dateOutput, /Difference: 2 days/);
 
     await open("Time Duration Calculator");
     await calculate();
