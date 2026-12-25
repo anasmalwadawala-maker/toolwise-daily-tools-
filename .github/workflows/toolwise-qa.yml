@@ -1,0 +1,36 @@
+name: Toolwise Daily QA
+
+on:
+  push:
+    branches:
+      - site-improvement/phase-1-audit-and-qa
+  pull_request:
+    branches:
+      - main
+
+concurrency:
+  group: toolwise-daily-qa-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  source-and-browser-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run source and registry checks
+        run: node tests/qa.mjs
+      - name: Install Playwright
+        run: npm install --no-save playwright
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run browser workflows
+        run: node --test tests/browser.test.cjs
