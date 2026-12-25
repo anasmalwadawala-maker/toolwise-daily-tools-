@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Toolwise Daily — Browser Smoke Tests</title>
+<style>
+body{font:16px/1.5 system-ui,sans-serif;max-width:900px;margin:24px auto;padding:0 16px;color:#172033}
+button{padding:10px 14px;border:0;border-radius:8px;background:#315ee8;color:white;font-weight:700}
+iframe{width:100%;height:620px;border:1px solid #ccd3df;border-radius:10px;margin-top:16px}
+.pass{color:#087443}.fail{color:#b42318}.muted{color:#667085}
+li{margin:5px 0}
+</style>
+</head>
+<body>
+<h1>Toolwise Daily — Browser Smoke Tests</h1>
+<p>This standalone test page loads the sibling <code>index.html</code> in an iframe. It does not change the app or submit files anywhere.</p>
+<button id="run">Run browser smoke tests</button>
+<p id="status" class="muted" aria-live="polite">Waiting to run.</p>
+<ol id="results"></ol>
+<iframe id="app" title="Toolwise Daily test instance" src="../index.html"></iframe>
+<script>
+const $=id=>document.getElementById(id);
+function report(name,ok,detail=""){const li=document.createElement("li");li.className=ok?"pass":"fail";li.textContent=(ok?"PASS — ":"FAIL — ")+name+(detail?" ("+detail+")":"");$("results").appendChild(li);return ok}
+$("run").onclick=async()=>{
+ $("results").innerHTML="";$("status").textContent="Running…";
+ const frame=$("app");
+ try{
+  if(!frame.contentDocument||!frame.contentWindow)throw Error("App iframe did not load. Serve this folder over HTTP(S), not as an isolated file.");
+  const w=frame.contentWindow,d=frame.contentDocument;
+  if(!d.getElementById("cards")||!d.getElementById("categories"))throw Error("Expected app elements were not found.");
+  const tools=w.tools,cats=w.cats;
+  let passed=0,failed=0;
+  const check=(n,ok,detail)=>{report(n,ok,detail);ok?passed++:failed++};
+  check("App document loaded",!!d.querySelector("title"),d.title);
+  check("50 tools registered",Array.isArray(tools)&&tools.length===50,String(tools?.length));
+  check("5 tool categories",Array.isArray(cats)&&cats.length===6&&cats[0]==="All tools",String(cats?.length));
+  const counts={};tools.forEach(t=>counts[t[1]]=(counts[t[1]]||0)+1);
+  check("10 tools in each category",Object.keys(counts).length===5&&Object.values(counts).every(n=>n===10),JSON.stringify(counts));
+  check("No duplicate tool names",new Set(tools.map(t=>t[0])).size===50);
+  check("50 cards render in All tools view",d.querySelectorAll("#cards .toolcard").length===50,String(d.querySelectorAll("#cards .toolcard").length));
+  let opened=0,errors=[];
+  for(const t of tools){
+   try{
+    w.openTool(t[0],false);
+    if(d.getElementById("toolview").classList.contains("active")&&d.getElementById("toolTitle").textContent===t[0]&&d.getElementById("workarea").children.length>0)opened++;
+    else errors.push(t[0]+": view did not render");
+   }catch(e){errors.push(t[0]+": "+e.message)}
+  }
+  check("Every tool opens and renders a work area",opened===50,opened+"/50");
+  check("No tool open errors",errors.length===0,errors.slice(0,3).join("; ")||"none");
+  w.showListing(false);
+  check("Back to listing works",d.getElementById("listing").style.display==="block"&&!d.getElementById("toolview").classList.contains("active"));
+  $("status").textContent=passed+" passed · "+failed+" failed. These are structural/UI smoke tests, not file-processing or Android-device tests.";
+ }catch(e){report("Test runner",false,e.message);$("status").textContent="Could not complete tests."}
+};
+$("app").addEventListener("load",()=>$("status").textContent="App loaded. Press Run browser smoke tests.");
+</script>
+</body></html>
