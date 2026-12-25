@@ -1,0 +1,72 @@
+name: LINKORA backend security checks
+
+on:
+  pull_request:
+    paths:
+      - "linkora-backend/**"
+      - ".github/workflows/linkora-backend-security.yml"
+  push:
+    branches:
+      - "linkora/**"
+    paths:
+      - "linkora-backend/**"
+      - ".github/workflows/linkora-backend-security.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  backend-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install backend dependencies and test runner
+        working-directory: linkora-backend
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pytest
+
+      - name: Run backend tests
+        working-directory: linkora-backend
+        run: python -m pytest -q tests
+
+  container-egress-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Build LINKORA backend image
+        run: docker build -t linkora-backend-ci ./linkora-backend
+
+      - name: Start isolated test container
+        run: |
+          docker run -d --name linkora-egress-ci \
+            -e LINKORA_API_KEY='ci-only-test-secret-0123456789-abcdefghijklmnopqrstuvwxyz' \
+            linkora-backend-ci
+
+      - name: Check proxy blocks private destinations
+        run: |
+          for attempt in $(seq 1 20); do
+            if docker exec linkora-egress-ci /usr/local/bin/linkora-egress-smoke; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs linkora-egress-ci
+          exit 1
+
+      - name: Show container logs on failure
+        if: failure()
+        run: docker logs linkora-egress-ci || true
+
+      - name: Stop test container
+        if: always()
+        run: docker rm -f linkora-egress-ci || true
