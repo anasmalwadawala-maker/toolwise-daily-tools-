@@ -14,6 +14,13 @@ This repository includes shared, reusable skills under `.agents/skills/`. Read t
 | `security-and-approval-guard` | Privacy, security, cost and approval gates |
 | `release-readiness` | Build, preview and release go/no-go |
 
+## Specialist skills
+- `web-seo-accessibility-auditor`: crawlability, indexability, technical SEO, semantic HTML, mobile usability and measured page performance. Keep WordPress edits as drafts and never publish or modify live CMS content.
+- `accessibility-auditor`: keyboard/screen-reader support, contrast, text scaling, forms and accessible controls.
+- `performance-profiler`: measurement-led browser performance, loading, memory and rendering checks.
+- `dependency-health-auditor`: vulnerability, license, provenance and maintenance checks before dependency changes.
+- `test-driven-developer`: regression-first tests and red/green/refactor workflow.
+
 ## Project-specific source of truth
 
 - `AGENTS.md`: scope, preservation rules, engineering workflow, safety and approval boundaries.
